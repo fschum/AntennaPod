@@ -92,6 +92,14 @@ public class FeedItemFilterQuery {
                     + " WHERE " + PodDBAdapter.KEY_STATE + " IN (" + TextUtils.join(",", allowedStates) + "))");
         }
 
+        if (filter.getFeedIds() != null) {
+            List<String> ids = new ArrayList<>();
+            for (long id : filter.getFeedIds()) {
+                ids.add(String.valueOf(id));
+            }
+            statements.add(keyFeedId + " IN (" + (ids.isEmpty() ? "-1" : TextUtils.join(",", ids)) + ")");
+        }
+
         if (statements.isEmpty()) {
             return "";
         }

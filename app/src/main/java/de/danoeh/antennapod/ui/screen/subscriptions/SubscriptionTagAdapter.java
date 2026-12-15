@@ -79,6 +79,9 @@ public class SubscriptionTagAdapter extends RecyclerView.Adapter<SubscriptionTag
             }
             holder.chip.setText(title);
         }
+        if (tag.getCounter() > 0) {
+            holder.chip.setText(holder.chip.getText() + " (" + tag.getCounter() + ")");
+        }
         holder.chip.setChecked(tag.getTitle().equals(selectedTag));
         holder.chip.setElevation(0);
         holder.chip.setOnClickListener(v -> onTagClick(tag));

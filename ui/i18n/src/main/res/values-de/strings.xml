@@ -149,6 +149,7 @@
   <string name="remove_all_inbox_label">Alle aus dem Posteingang entfernen</string>
     <string name="removed_all_inbox_msg">Alle aus dem Posteingang entfernt</string>
     <string name="remove_all_inbox_confirmation_msg">Bitte bestätige, dass du alles aus dem Posteingang entfernen möchtest.</string>
+    <string name="remove_tag_inbox_confirmation_msg">Bitte bestätige, dass du alle Folgen von „%1$s“ aus dem Posteingang entfernen möchtest.</string>
     <string name="multi_select_mark_played_confirmation">Bitte bestätige, dass du alle ausgewählten Einträge als abgespielt markieren möchtest.</string>
     <string name="multi_select_mark_unplayed_confirmation">Bitte bestätige, dass du alle ausgewählten Einträge als nicht abgespielt markieren möchtest.</string>
     <string name="show_info_label">Informationen anzeigen</string>

@@ -8,6 +8,7 @@ import java.util.List;
 public class FeedItemFilter implements Serializable {
 
     private final String[] properties;
+    private long[] feedIds = null;
 
     public final boolean showPlayed;
     public final boolean showUnplayed;
@@ -83,6 +84,15 @@ public class FeedItemFilter implements Serializable {
         includeNotSubscribed = hasProperty(INCLUDE_NOT_SUBSCRIBED);
     }
 
+    public FeedItemFilter(FeedItemFilter filter, long[] feedIds) {
+        this(filter.getValues());
+        this.feedIds = feedIds == null ? null : feedIds.clone();
+    }
+
+    public long[] getFeedIds() {
+        return feedIds == null ? null : feedIds.clone();
+    }
+
     private boolean hasProperty(String property) {
         return Arrays.asList(properties).contains(property);
     }
@@ -98,6 +108,9 @@ public class FeedItemFilter implements Serializable {
     }
 
     public boolean matches(FeedItem item) {
+        if (feedIds != null && Arrays.stream(feedIds).noneMatch(id -> id == item.getFeedId())) {
+            return false;
+        }
         if (showNew && !item.isNew()) {
             return false;
         } else if (showPlayed && !item.isPlayed()) {
