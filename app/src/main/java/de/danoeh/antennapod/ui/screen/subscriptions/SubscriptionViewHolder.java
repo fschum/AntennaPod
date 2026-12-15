@@ -2,6 +2,7 @@ package de.danoeh.antennapod.ui.screen.subscriptions;
 
 import android.app.Activity;
 import android.graphics.drawable.Drawable;
+import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.appcompat.content.res.AppCompatResources;
@@ -12,6 +13,10 @@ import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
 import de.danoeh.antennapod.R;
+import de.danoeh.antennapod.model.feed.FeedPreferences;
+import java.util.List;
+import java.util.Collections;
+import java.util.ArrayList;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.CoverLoader;
@@ -26,6 +31,7 @@ public class SubscriptionViewHolder extends RecyclerView.ViewHolder {
     public final TextView count;
     public final TextView queueCount;
     public final View listCoverCard;
+    public final TextView tagsLabel;
     public final TextView fallbackTitle;
     public final ImageView gradient;
     public final ImageView selectIcon;
@@ -40,6 +46,7 @@ public class SubscriptionViewHolder extends RecyclerView.ViewHolder {
         count = itemView.findViewById(R.id.countViewPill);
         queueCount = itemView.findViewById(R.id.queueCountPill);
         listCoverCard = itemView.findViewById(R.id.listCoverCard);
+        tagsLabel = itemView.findViewById(R.id.tagsLabel);
         fallbackTitle = itemView.findViewById(R.id.fallbackTitleLabel);
         gradient = itemView.findViewById(R.id.gradientOverlay);
         selectIcon = itemView.findViewById(R.id.selectedIcon);
@@ -113,6 +120,20 @@ public class SubscriptionViewHolder extends RecyclerView.ViewHolder {
 
         int textPadding = columnCount <= 3 ? 16 : 8;
         title.setPadding(textPadding, textPadding, textPadding, textPadding);
+        if (tagsLabel != null) {
+            List<String> tags = new ArrayList<>();
+            if (feed.getPreferences() != null) {
+                tags.addAll(feed.getPreferences().getTags());
+            }
+            tags.remove(FeedPreferences.TAG_ROOT);
+            Collections.sort(tags, String.CASE_INSENSITIVE_ORDER);
+            tagsLabel.setText(TextUtils.join(" \u00b7 ", tags));
+            tagsLabel.setVisibility(tags.isEmpty() ? View.GONE : View.VISIBLE);
+            tagsLabel.setPadding(textPadding, 0, textPadding, textPadding);
+            if (!tags.isEmpty()) {
+                title.setPadding(textPadding, textPadding, textPadding, textPadding / 4);
+            }
+        }
         fallbackTitle.setPadding(textPadding, textPadding, textPadding, textPadding);
 
         int textSize = 14;
