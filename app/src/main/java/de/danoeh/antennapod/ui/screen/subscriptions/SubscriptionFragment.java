@@ -50,9 +50,12 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Fragment for displaying feed subscriptions
@@ -64,6 +67,8 @@ public class SubscriptionFragment extends Fragment
     private static final String PREFS = "SubscriptionFragment";
     private static final String PREF_NUM_COLUMNS = "columns";
     private static final String PREF_LAST_TAG = "last_tag";
+    private static final String PREF_GROUP_BY_TAG = "group_by_tag";
+    private static final String PREF_COLLAPSED_TAGS = "collapsed_tags";
     private static final String KEY_UP_ARROW = "up_arrow";
     private static final String ARGUMENT_STATE = "state";
 
@@ -144,17 +149,7 @@ public class SubscriptionFragment extends Fragment
         registerForContextMenu(subscriptionRecycler);
         subscriptionRecycler.addOnScrollListener(new LiftOnScrollListener(root.findViewById(R.id.appbar)));
         subscriptionRecycler.addOnScrollListener(new LiftOnScrollListener(collapsingContainer));
-        subscriptionAdapter = new SubscriptionsRecyclerAdapter((MainActivity) getActivity()) {
-            @Override
-            protected void onSelectedItemsUpdated() {
-                super.onSelectedItemsUpdated();
-                FeedMenuHandler.onPrepareMenu(floatingSelectMenu.getMenu(), getSelectedItems());
-                floatingSelectMenu.updateItemVisibility();
-            }
-        };
-        setColumnNumber(prefs.getInt(PREF_NUM_COLUMNS, getDefaultNumOfColumns()));
-        subscriptionAdapter.setOnSelectModeListener(this);
-        subscriptionRecycler.setAdapter(subscriptionAdapter);
+        createSubscriptionAdapter();
         setupEmptyView();
 
         progressBar = root.findViewById(R.id.progressBar);
@@ -230,6 +225,29 @@ public class SubscriptionFragment extends Fragment
         return root;
     }
 
+    private boolean isGroupedByTag() {
+        return stateToShow == Feed.STATE_SUBSCRIBED && prefs.getBoolean(PREF_GROUP_BY_TAG, true);
+    }
+
+    private void createSubscriptionAdapter() {
+        subscriptionAdapter = new SubscriptionsRecyclerAdapter((MainActivity) getActivity(), isGroupedByTag()) {
+            @Override
+            protected void onSelectedItemsUpdated() {
+                super.onSelectedItemsUpdated();
+                FeedMenuHandler.onPrepareMenu(floatingSelectMenu.getMenu(), getSelectedItems());
+                floatingSelectMenu.updateItemVisibility();
+            }
+
+            @Override
+            protected void onSectionCollapsedChanged(Set<String> collapsed) {
+                prefs.edit().putStringSet(PREF_COLLAPSED_TAGS, new HashSet<>(collapsed)).apply();
+            }
+        };
+        setColumnNumber(prefs.getInt(PREF_NUM_COLUMNS, getDefaultNumOfColumns()));
+        subscriptionAdapter.setOnSelectModeListener(this);
+        subscriptionRecycler.setAdapter(subscriptionAdapter);
+    }
+
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         outState.putBoolean(KEY_UP_ARROW, displayUpArrow);
@@ -242,6 +260,11 @@ public class SubscriptionFragment extends Fragment
         toolbar.getMenu().findItem(R.id.pref_show_subscription_title).setVisible(columns > 1);
         toolbar.getMenu().findItem(R.id.pref_show_subscription_title)
                 .setChecked(UserPreferences.shouldShowSubscriptionTitle());
+        MenuItem groupByTag = toolbar.getMenu().findItem(R.id.subscriptions_group_by_tag);
+        if (groupByTag != null) {
+            groupByTag.setVisible(stateToShow == Feed.STATE_SUBSCRIBED);
+            groupByTag.setChecked(isGroupedByTag());
+        }
     }
 
     @Subscribe(sticky = true, threadMode = ThreadMode.MAIN)
@@ -291,6 +314,13 @@ public class SubscriptionFragment extends Fragment
             item.setChecked(!item.isChecked());
             UserPreferences.setShouldShowSubscriptionTitle(item.isChecked());
             subscriptionAdapter.notifyDataSetChanged();
+        } else if (itemId == R.id.subscriptions_group_by_tag) {
+            prefs.edit().putBoolean(PREF_GROUP_BY_TAG, !isGroupedByTag()).apply();
+            subscriptionAdapter.endSelectMode();
+            createSubscriptionAdapter();
+            feeds = null;
+            loadSubscriptionsAndTags();
+            return true;
         } else if (itemId == R.id.show_archive) {
             Fragment fragment = SubscriptionFragment.newInstance(Feed.STATE_ARCHIVED);
             ((MainActivity) getActivity()).loadChildFragment(fragment);
@@ -315,6 +345,13 @@ public class SubscriptionFragment extends Fragment
             subscriptionRecycler.addItemDecoration(itemDecoration);
         }
         subscriptionAdapter.setColumnCount(columns);
+        GridLayoutManager gridLayoutManager = (GridLayoutManager) layoutManager;
+        gridLayoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+            @Override
+            public int getSpanSize(int position) {
+                return subscriptionAdapter.isSection(position) ? gridLayoutManager.getSpanCount() : 1;
+            }
+        });
         subscriptionRecycler.setLayoutManager(layoutManager);
         prefs.edit().putInt(PREF_NUM_COLUMNS, columns).apply();
         refreshToolbarState();
@@ -420,7 +457,24 @@ public class SubscriptionFragment extends Fragment
                         }
                         feeds = openedFolderFeeds;
                         progressBar.setVisibility(View.GONE);
-                        subscriptionAdapter.setItems(feeds, result.first.feedCounters);
+                        if (isGroupedByTag() && FeedPreferences.TAG_ROOT.equals(tagAdapter.getSelectedTag())) {
+                            List<NavDrawerData.TagItem> sections = new ArrayList<>();
+                            NavDrawerData.TagItem untagged = null;
+                            for (NavDrawerData.TagItem tag : result.first.tags) {
+                                if (FeedPreferences.TAG_UNTAGGED.equals(tag.getTitle())) {
+                                    untagged = tag;
+                                } else if (!FeedPreferences.TAG_ROOT.equals(tag.getTitle())) {
+                                    sections.add(tag);
+                                }
+                            }
+                            if (untagged != null) {
+                                sections.add(untagged);
+                            }
+                            subscriptionAdapter.setSections(sections, result.first.feedCounters,
+                                    prefs.getStringSet(PREF_COLLAPSED_TAGS, Collections.emptySet()));
+                        } else {
+                            subscriptionAdapter.setItems(feeds, result.first.feedCounters);
+                        }
                         if (firstLoaded) {
                             restoreScrollPosition(scrollPosition);
                         }

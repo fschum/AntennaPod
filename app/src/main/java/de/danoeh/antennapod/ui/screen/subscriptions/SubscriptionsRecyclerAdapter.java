@@ -8,12 +8,16 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.RecyclerView;
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.activity.MainActivity;
 import de.danoeh.antennapod.model.feed.Feed;
+import de.danoeh.antennapod.model.feed.FeedPreferences;
+import de.danoeh.antennapod.storage.database.NavDrawerData;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.SelectableAdapter;
 import de.danoeh.antennapod.ui.common.ThemeUtils;
@@ -21,24 +25,35 @@ import de.danoeh.antennapod.ui.screen.feed.FeedItemlistFragment;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Adapter for subscriptions
  */
 public class SubscriptionsRecyclerAdapter extends SelectableAdapter<SubscriptionViewHolder> {
     private final WeakReference<MainActivity> mainActivityRef;
-    private List<Feed> listItems;
+    private List<Object> listItems;
     private Map<Long, Integer> feedCounters;
     private int columnCount = 3;
+    private final boolean grouped;
+    private List<NavDrawerData.TagItem> sections = new ArrayList<>();
+    private final Set<String> collapsedSections = new HashSet<>();
 
     public SubscriptionsRecyclerAdapter(MainActivity mainActivity) {
+        this(mainActivity, false);
+    }
+
+    public SubscriptionsRecyclerAdapter(MainActivity mainActivity, boolean grouped) {
         super(mainActivity);
+        this.grouped = grouped;
         this.mainActivityRef = new WeakReference<>(mainActivity);
         this.listItems = new ArrayList<>();
         this.feedCounters = Map.of();
-        setHasStableIds(true);
+        setHasStableIds(!grouped);
     }
 
     public void setColumnCount(int columnCount) {
@@ -52,6 +67,11 @@ public class SubscriptionsRecyclerAdapter extends SelectableAdapter<Subscription
     @NonNull
     @Override
     public SubscriptionViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        if (viewType == R.id.view_type_subscription_section) {
+            View itemView = LayoutInflater.from(mainActivityRef.get())
+                    .inflate(R.layout.subscription_section_header, parent, false);
+            return new SubscriptionViewHolder(itemView, mainActivityRef.get());
+        }
         if (viewType == R.id.view_type_subscription_list) {
             View itemView = LayoutInflater.from(mainActivityRef.get())
                     .inflate(R.layout.subscription_list_item, parent, false);
@@ -66,7 +86,11 @@ public class SubscriptionsRecyclerAdapter extends SelectableAdapter<Subscription
 
     @Override
     public void onBindViewHolder(@NonNull SubscriptionViewHolder holder, int position) {
-        Feed feed = listItems.get(position);
+        if (listItems.get(position) instanceof NavDrawerData.TagItem) {
+            bindSection(holder, (NavDrawerData.TagItem) listItems.get(position));
+            return;
+        }
+        Feed feed = (Feed) listItems.get(position);
         holder.bind(feed, columnCount, feedCounters.containsKey(feed.getId()) ? feedCounters.get(feed.getId()) : 0);
         int cardMargin = 0;
         if (inActionMode()) {
@@ -114,10 +138,78 @@ public class SubscriptionsRecyclerAdapter extends SelectableAdapter<Subscription
         });
     }
 
+    private void bindSection(@NonNull SubscriptionViewHolder holder, NavDrawerData.TagItem section) {
+        TextView title = holder.itemView.findViewById(R.id.sectionTitle);
+        TextView count = holder.itemView.findViewById(R.id.sectionCount);
+        ImageView arrow = holder.itemView.findViewById(R.id.sectionArrow);
+        title.setText(FeedPreferences.TAG_UNTAGGED.equals(section.getTitle())
+                ? holder.itemView.getContext().getString(R.string.tag_untagged) : section.getTitle());
+        count.setText(String.valueOf(section.getFeeds().size()));
+        boolean collapsed = collapsedSections.contains(section.getTitle());
+        arrow.setRotation(collapsed ? -90 : 0);
+        holder.itemView.setOnLongClickListener(null);
+        holder.itemView.setOnClickListener(v -> {
+            if (!collapsedSections.remove(section.getTitle())) {
+                collapsedSections.add(section.getTitle());
+            }
+            onSectionCollapsedChanged(collapsedSections);
+            rebuildSections();
+        });
+    }
+
+    protected void onSectionCollapsedChanged(Set<String> collapsed) {
+    }
+
+    public boolean isSection(int position) {
+        return position >= 0 && position < listItems.size() && listItems.get(position) instanceof NavDrawerData.TagItem;
+    }
+
+    public void setSections(List<NavDrawerData.TagItem> sections, Map<Long, Integer> feedCounters,
+                            Set<String> collapsed) {
+        this.sections = sections;
+        this.feedCounters = feedCounters;
+        collapsedSections.clear();
+        collapsedSections.addAll(collapsed);
+        rebuildSections();
+    }
+
+    private void rebuildSections() {
+        List<Object> items = new ArrayList<>();
+        Map<Long, Feed> unique = new LinkedHashMap<>();
+        for (NavDrawerData.TagItem section : sections) {
+            items.add(section);
+            for (Feed feed : section.getFeeds()) {
+                unique.put(feed.getId(), feed);
+                if (!collapsedSections.contains(section.getTitle())) {
+                    items.add(feed);
+                }
+            }
+        }
+        listItems = items;
+        setTotalNumberOfItems(unique.size());
+        notifyDataSetChanged();
+    }
+
+    @Override
+    public void setSelected(int pos, boolean selected) {
+        if (!isSection(pos)) {
+            super.setSelected(pos, selected);
+        }
+    }
+
     @Override
     protected void toggleSelection(int pos) {
         setSelected(pos, !isSelected(pos));
-        notifyItemChanged(pos, Boolean.TRUE);
+        if (grouped) {
+            long id = getItemId(pos);
+            for (int i = 0; i < listItems.size(); i++) {
+                if (getItemId(i) == id) {
+                    notifyItemChanged(i, Boolean.TRUE);
+                }
+            }
+        } else {
+            notifyItemChanged(pos, Boolean.TRUE);
+        }
         if (getSelectedCount() == 0) {
             endSelectMode();
         }
@@ -170,28 +262,34 @@ public class SubscriptionsRecyclerAdapter extends SelectableAdapter<Subscription
         if (position >= listItems.size()) {
             return RecyclerView.NO_ID; // Dummy views
         }
-        return listItems.get(position).getId();
+        if (isSection(position)) {
+            return -1000L - position;
+        }
+        return ((Feed) listItems.get(position)).getId();
     }
 
     public List<Feed> getSelectedItems() {
-        List<Feed> items = new ArrayList<>();
+        Map<Long, Feed> items = new LinkedHashMap<>();
         for (int i = 0; i < getItemCount(); i++) {
-            if (isSelected(i)) {
-                items.add(listItems.get(i));
+            if (!isSection(i) && isSelected(i)) {
+                Feed feed = (Feed) listItems.get(i);
+                items.put(feed.getId(), feed);
             }
         }
-        return items;
+        return new ArrayList<>(items.values());
     }
 
     public void setItems(List<Feed> listItems, Map<Long, Integer> feedCounters) {
-        this.listItems = listItems;
+        this.listItems = new ArrayList<>(listItems);
         this.feedCounters = feedCounters;
         notifyDataSetChanged();
     }
 
     @Override
     public int getItemViewType(int position) {
-        if (columnCount == 1) {
+        if (isSection(position)) {
+            return R.id.view_type_subscription_section;
+        } else if (columnCount == 1) {
             return R.id.view_type_subscription_list;
         } else if (UserPreferences.shouldShowSubscriptionTitle()) {
             return R.id.view_type_subscription_grid_with_title;
