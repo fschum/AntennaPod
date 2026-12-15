@@ -205,6 +205,15 @@
             tools:visibility="visible"
             tools:text="Updates disabled" />
 
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/tagsChipGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="4dp"
+            android:visibility="gone"
+            app:chipSpacingVertical="0dp" />
+
     </LinearLayout>
 
     <LinearLayout

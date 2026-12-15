@@ -20,6 +20,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.RequestOptions;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.activity.MainActivity;
 import de.danoeh.antennapod.databinding.FeedItemListFragmentBinding;
@@ -27,6 +29,8 @@ import de.danoeh.antennapod.event.EpisodeDownloadEvent;
 import de.danoeh.antennapod.event.FeedEvent;
 import de.danoeh.antennapod.event.FeedItemEvent;
 import de.danoeh.antennapod.event.FeedListUpdateEvent;
+import de.danoeh.antennapod.model.feed.FeedPreferences;
+import de.danoeh.antennapod.ui.screen.feed.preferences.TagSettingsDialog;
 import de.danoeh.antennapod.event.FeedUpdateRunningEvent;
 import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.event.PlayerStatusEvent;
@@ -72,6 +76,7 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -533,10 +538,36 @@ public class FeedItemlistFragment extends Fragment implements AdapterView.OnItem
         viewBinding.header.butShowSettings.setVisibility(showSettingsButtons ? View.VISIBLE : View.GONE);
         viewBinding.header.butSubscribe.setVisibility(isNotSubscribed ? View.VISIBLE : View.GONE);
         viewBinding.header.butRestore.setVisibility(isArchived ? View.VISIBLE : View.GONE);
+        refreshTagChips(showSettingsButtons);
 
         if (isNotSubscribed && feed.getLastRefreshAttempt() < System.currentTimeMillis() - 1000L * 3600 * 24) {
             FeedUpdateManager.getInstance().runOnce(getContext(), feed, true);
         }
+    }
+
+    private void refreshTagChips(boolean show) {
+        ChipGroup group = viewBinding.header.tagsChipGroup;
+        group.removeAllViews();
+        group.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show || feed.getPreferences() == null) {
+            return;
+        }
+        List<String> tags = new ArrayList<>(feed.getPreferences().getTags());
+        tags.remove(FeedPreferences.TAG_ROOT);
+        Collections.sort(tags, String.CASE_INSENSITIVE_ORDER);
+        for (String tag : tags) {
+            addTagChip(group, tag, R.drawable.ic_tag);
+        }
+        addTagChip(group, getString(tags.isEmpty() ? R.string.add_tag : R.string.feed_tags_label), R.drawable.ic_add);
+    }
+
+    private void addTagChip(ChipGroup group, String text, int icon) {
+        Chip chip = (Chip) getLayoutInflater().inflate(R.layout.feed_header_tag_chip, group, false);
+        chip.setText(text);
+        chip.setChipIconResource(icon);
+        chip.setOnClickListener(v -> TagSettingsDialog.newInstance(Collections.singletonList(feed.getPreferences()))
+                .show(getChildFragmentManager(), TagSettingsDialog.TAG));
+        group.addView(chip);
     }
 
     private void setupHeaderView() {
