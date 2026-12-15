@@ -2,12 +2,15 @@ package de.danoeh.antennapod.ui.episodeslist;
 
 import android.app.Activity;
 import android.view.ContextMenu;
+import android.view.LayoutInflater;
 import android.view.InputDevice;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -24,6 +27,7 @@ import java.util.List;
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.activity.MainActivity;
 import de.danoeh.antennapod.model.feed.FeedItem;
+import de.danoeh.antennapod.model.feed.FeedPreferences;
 import de.danoeh.antennapod.ui.screen.episode.ItemPagerFragment;
 
 /**
@@ -57,13 +61,23 @@ public class EpisodeItemListAdapter extends SelectableAdapter<EpisodeItemViewHol
 
     @Override
     public final int getItemViewType(int position) {
+        if (isSection(position)) {
+            return R.id.view_type_episode_section;
+        }
         return R.id.view_type_episode_item;
     }
 
     @NonNull
     @Override
     public final EpisodeItemViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new EpisodeItemViewHolder(mainActivityRef.get(), parent);
+        EpisodeItemViewHolder holder = new EpisodeItemViewHolder(mainActivityRef.get(), parent);
+        if (viewType == R.id.view_type_episode_section) {
+            holder.container.setVisibility(View.GONE);
+            View header = LayoutInflater.from(mainActivityRef.get())
+                    .inflate(R.layout.subscription_section_header, (ViewGroup) holder.itemView, false);
+            ((ViewGroup) holder.itemView).addView(header);
+        }
+        return holder;
     }
 
     @Override
@@ -73,6 +87,11 @@ public class EpisodeItemListAdapter extends SelectableAdapter<EpisodeItemViewHol
             holder.bindDummy();
             afterBindViewHolder(holder, pos);
             holder.hideSeparatorIfNecessary();
+            return;
+        }
+
+        if (isSection(pos)) {
+            bindSection(holder, (EpisodeSectionItem) episodes.get(pos));
             return;
         }
 
@@ -89,9 +108,9 @@ public class EpisodeItemListAdapter extends SelectableAdapter<EpisodeItemViewHol
             if (!inActionMode()) {
                 if (mainActivityRef.get() instanceof MainActivity) {
                     ((MainActivity) mainActivityRef.get())
-                            .loadChildFragment(ItemPagerFragment.newInstance(episodes, item));
+                            .loadChildFragment(ItemPagerFragment.newInstance(getEpisodesWithoutSections(), item));
                 } else {
-                    ItemPagerFragment fragment = ItemPagerFragment.newInstance(episodes, item);
+                    ItemPagerFragment fragment = ItemPagerFragment.newInstance(getEpisodesWithoutSections(), item);
                     mainActivityRef.get().getSupportFragmentManager()
                             .beginTransaction()
                             .replace(R.id.fragmentContainer, fragment, "Items")
@@ -132,6 +151,48 @@ public class EpisodeItemListAdapter extends SelectableAdapter<EpisodeItemViewHol
 
         afterBindViewHolder(holder, pos);
         holder.hideSeparatorIfNecessary();
+    }
+
+    private void bindSection(EpisodeItemViewHolder holder, EpisodeSectionItem section) {
+        TextView title = holder.itemView.findViewById(R.id.sectionTitle);
+        TextView count = holder.itemView.findViewById(R.id.sectionCount);
+        ImageView arrow = holder.itemView.findViewById(R.id.sectionArrow);
+        title.setText(FeedPreferences.TAG_UNTAGGED.equals(section.getTag())
+                ? holder.itemView.getContext().getString(R.string.tag_untagged) : section.getTag());
+        count.setText(String.valueOf(section.getCount()));
+        arrow.setRotation(section.isCollapsed() ? -90 : 0);
+        holder.itemView.setOnClickListener(v -> onSectionClick(section));
+        holder.itemView.setOnLongClickListener(v -> {
+            onSectionLongClick(section, v);
+            return true;
+        });
+    }
+
+    protected void onSectionClick(EpisodeSectionItem section) {
+    }
+
+    protected void onSectionLongClick(EpisodeSectionItem section, View anchor) {
+    }
+
+    public boolean isSection(int position) {
+        return position >= 0 && position < episodes.size() && episodes.get(position) instanceof EpisodeSectionItem;
+    }
+
+    private List<FeedItem> getEpisodesWithoutSections() {
+        List<FeedItem> items = new ArrayList<>();
+        for (FeedItem episode : episodes) {
+            if (!(episode instanceof EpisodeSectionItem)) {
+                items.add(episode);
+            }
+        }
+        return items;
+    }
+
+    @Override
+    public void setSelected(int pos, boolean selected) {
+        if (!isSection(pos)) {
+            super.setSelected(pos, selected);
+        }
     }
 
     protected void beforeBindViewHolder(EpisodeItemViewHolder holder, int pos) {
@@ -220,7 +281,7 @@ public class EpisodeItemListAdapter extends SelectableAdapter<EpisodeItemViewHol
     public List<FeedItem> getSelectedItems() {
         List<FeedItem> items = new ArrayList<>();
         for (int i = 0; i < getItemCount(); i++) {
-            if (isSelected(i)) {
+            if (!isSection(i) && isSelected(i)) {
                 items.add(getItem(i));
             }
         }

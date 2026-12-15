@@ -245,7 +245,7 @@ public class EpisodeItemViewHolder extends RecyclerView.ViewHolder {
     }
 
     public boolean isPlayingItem() {
-        return item.getMedia() != null && PlaybackStatus.isPlaying(item.getMedia());
+        return item != null && item.getMedia() != null && PlaybackStatus.isPlaying(item.getMedia());
     }
 
     public void notifyPlaybackPositionUpdated(PlaybackPositionEvent event) {

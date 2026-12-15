@@ -190,6 +190,16 @@ public abstract class EpisodesListFragment extends Fragment
                 FeedItemMenuHandler.onPrepareMenu(floatingSelectMenu.getMenu(), getSelectedItems());
                 floatingSelectMenu.updateItemVisibility();
             }
+
+            @Override
+            protected void onSectionClick(EpisodeSectionItem section) {
+                EpisodesListFragment.this.onSectionClick(section);
+            }
+
+            @Override
+            protected void onSectionLongClick(EpisodeSectionItem section, View anchor) {
+                EpisodesListFragment.this.onSectionLongClick(section, anchor);
+            }
         };
         listAdapter.setOnSelectModeListener(this);
         recyclerView.setAdapter(listAdapter);
@@ -437,6 +447,12 @@ public abstract class EpisodesListFragment extends Fragment
     protected abstract String getFragmentTag();
 
     protected void updateToolbar() {
+    }
+
+    protected void onSectionClick(EpisodeSectionItem section) {
+    }
+
+    protected void onSectionLongClick(EpisodeSectionItem section, View anchor) {
     }
 
     protected void onItemsFirstLoaded() {

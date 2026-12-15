@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ContextMenu;
 import android.widget.CheckBox;
+import android.widget.PopupMenu;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.util.Pair;
@@ -40,11 +41,18 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
 import de.danoeh.antennapod.model.feed.SortOrder;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.episodeslist.EpisodesListFragment;
+import de.danoeh.antennapod.ui.episodeslist.EpisodeSectionItem;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.List;
 
 /**
@@ -58,6 +66,10 @@ public class InboxFragment extends EpisodesListFragment {
     private SharedPreferences prefs;
     private static Pair<Integer, Integer> scrollPosition = null;
     private static final String PREF_INBOX_TAG = "inbox_tag";
+    private static final String PREF_INBOX_GROUP_BY_TAG = "inbox_group_by_tag";
+    private static final String PREF_INBOX_COLLAPSED_TAGS = "inbox_collapsed_tags";
+    private volatile boolean groupedLoad = false;
+    private volatile int groupedEpisodeCount = 0;
     private RecyclerView tagsRecycler;
     private SubscriptionTagAdapter tagAdapter;
     private Disposable tagsDisposable;
@@ -119,7 +131,11 @@ public class InboxFragment extends EpisodesListFragment {
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onInboxItemsChanged(FeedItemEvent event) {
-        loadTags();
+        if (groupedLoad) {
+            loadItems(); // section counts changed
+        } else {
+            loadTags();
+        }
     }
 
     private void loadTags() {
@@ -220,6 +236,12 @@ public class InboxFragment extends EpisodesListFragment {
                 showRemoveAllDialog();
             }
             return true;
+        } else if (item.getItemId() == R.id.inbox_group_by_tag) {
+            prefs.edit().putBoolean(PREF_INBOX_GROUP_BY_TAG, !prefs.getBoolean(PREF_INBOX_GROUP_BY_TAG, true)).apply();
+            updateToolbar();
+            page = 1;
+            loadItems();
+            return true;
         } else if (item.getItemId() == R.id.inbox_add_to_queue) {
             TagQueueHelper.addNewEpisodesToQueue(requireContext(), selectedTag);
             return true;
@@ -233,6 +255,10 @@ public class InboxFragment extends EpisodesListFragment {
     @NonNull
     @Override
     protected List<FeedItem> loadData() {
+        groupedLoad = isGrouped();
+        if (groupedLoad) {
+            return loadGroupedData();
+        }
         return DBReader.getEpisodes(0, page * EPISODES_PER_PAGE,
                 updateInboxFilter(), UserPreferences.getInboxSortedOrder());
     }
@@ -240,13 +266,115 @@ public class InboxFragment extends EpisodesListFragment {
     @NonNull
     @Override
     protected List<FeedItem> loadMoreData(int page) {
+        if (groupedLoad) {
+            return new ArrayList<>();
+        }
         return DBReader.getEpisodes((page - 1) * EPISODES_PER_PAGE, EPISODES_PER_PAGE,
                 inboxFilter, UserPreferences.getInboxSortedOrder());
     }
 
     @Override
     protected int loadTotalItemCount() {
+        if (groupedLoad) {
+            return groupedEpisodeCount;
+        }
         return DBReader.getTotalEpisodeCount(inboxFilter);
+    }
+
+    private boolean isGrouped() {
+        return prefs.getBoolean(PREF_INBOX_GROUP_BY_TAG, true) && FeedPreferences.TAG_ROOT.equals(selectedTag);
+    }
+
+    /**
+     * All new episodes, grouped below one collapsible header per tag. An episode is listed
+     * under the alphabetically first tag of its podcast, so it appears only once.
+     */
+    private List<FeedItem> loadGroupedData() {
+        updateInboxFilter();
+        List<FeedItem> all = DBReader.getEpisodes(0, Integer.MAX_VALUE,
+                inboxFilter, UserPreferences.getInboxSortedOrder());
+        Map<Long, String> feedTag = new HashMap<>();
+        for (Feed feed : DBReader.getFeedList()) {
+            List<String> tags = new ArrayList<>(feed.getPreferences().getTags());
+            tags.remove(FeedPreferences.TAG_ROOT);
+            Collections.sort(tags, String.CASE_INSENSITIVE_ORDER);
+            feedTag.put(feed.getId(), tags.isEmpty() ? FeedPreferences.TAG_UNTAGGED : tags.get(0));
+        }
+        Map<String, List<FeedItem>> groups = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        List<FeedItem> untagged = new ArrayList<>();
+        for (FeedItem item : all) {
+            String tag = feedTag.get(item.getFeedId());
+            if (tag == null || FeedPreferences.TAG_UNTAGGED.equals(tag)) {
+                untagged.add(item);
+            } else {
+                if (!groups.containsKey(tag)) {
+                    groups.put(tag, new ArrayList<>());
+                }
+                groups.get(tag).add(item);
+            }
+        }
+        if (groups.isEmpty()) {
+            groupedEpisodeCount = all.size();
+            return all;
+        }
+        if (!untagged.isEmpty()) {
+            groups.put(FeedPreferences.TAG_UNTAGGED, untagged);
+        }
+        Set<String> collapsed = prefs.getStringSet(PREF_INBOX_COLLAPSED_TAGS, Collections.emptySet());
+        List<FeedItem> result = new ArrayList<>();
+        int visible = 0;
+        long sectionId = -1;
+        for (Map.Entry<String, List<FeedItem>> group : groups.entrySet()) {
+            if (FeedPreferences.TAG_UNTAGGED.equals(group.getKey())) {
+                continue; // added last
+            }
+            boolean isCollapsed = collapsed.contains(group.getKey());
+            result.add(new EpisodeSectionItem(sectionId--, group.getKey(), group.getValue().size(), isCollapsed));
+            if (!isCollapsed) {
+                result.addAll(group.getValue());
+                visible += group.getValue().size();
+            }
+        }
+        if (!untagged.isEmpty()) {
+            boolean isCollapsed = collapsed.contains(FeedPreferences.TAG_UNTAGGED);
+            result.add(new EpisodeSectionItem(sectionId, FeedPreferences.TAG_UNTAGGED, untagged.size(), isCollapsed));
+            if (!isCollapsed) {
+                result.addAll(untagged);
+                visible += untagged.size();
+            }
+        }
+        groupedEpisodeCount = visible;
+        return result;
+    }
+
+    @Override
+    protected void onSectionClick(EpisodeSectionItem section) {
+        Set<String> collapsed = new HashSet<>(
+                prefs.getStringSet(PREF_INBOX_COLLAPSED_TAGS, Collections.emptySet()));
+        if (!collapsed.remove(section.getTag())) {
+            collapsed.add(section.getTag());
+        }
+        prefs.edit().putStringSet(PREF_INBOX_COLLAPSED_TAGS, collapsed).apply();
+        loadItems();
+    }
+
+    @Override
+    protected void onSectionLongClick(EpisodeSectionItem section, View anchor) {
+        PopupMenu popup = new PopupMenu(requireContext(), anchor);
+        popup.getMenu().add(R.string.add_new_episodes_to_queue_label).setOnMenuItemClickListener(item -> {
+            TagQueueHelper.addNewEpisodesToQueue(requireContext(), section.getTag());
+            return true;
+        });
+        popup.show();
+    }
+
+    @Override
+    protected void updateToolbar() {
+        super.updateToolbar();
+        MenuItem groupItem = toolbar.getMenu().findItem(R.id.inbox_group_by_tag);
+        if (groupItem != null && prefs != null) {
+            groupItem.setChecked(prefs.getBoolean(PREF_INBOX_GROUP_BY_TAG, true));
+        }
     }
 
     private void removeAllFromInbox() {

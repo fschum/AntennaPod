@@ -243,6 +243,9 @@ public class SwipeActions extends ItemTouchHelper.SimpleCallback implements Life
 
     @Override
     public int getMovementFlags(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+        if (viewHolder.getItemViewType() == R.id.view_type_episode_section) {
+            return 0;
+        }
         if (!isSwipeActionEnabled()) {
             return makeMovementFlags(getDragDirs(recyclerView, viewHolder), 0);
         } else {
