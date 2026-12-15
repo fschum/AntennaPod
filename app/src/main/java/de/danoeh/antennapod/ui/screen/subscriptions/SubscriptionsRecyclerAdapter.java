@@ -38,6 +38,7 @@ public class SubscriptionsRecyclerAdapter extends SelectableAdapter<Subscription
     private final WeakReference<MainActivity> mainActivityRef;
     private List<Object> listItems;
     private Map<Long, Integer> feedCounters;
+    private Map<Long, Integer> queueCounts = Map.of();
     private int columnCount = 3;
     private final boolean grouped;
     private List<NavDrawerData.TagItem> sections = new ArrayList<>();
@@ -54,6 +55,10 @@ public class SubscriptionsRecyclerAdapter extends SelectableAdapter<Subscription
         this.listItems = new ArrayList<>();
         this.feedCounters = Map.of();
         setHasStableIds(!grouped);
+    }
+
+    public void setQueueCounts(Map<Long, Integer> queueCounts) {
+        this.queueCounts = queueCounts;
     }
 
     public void setColumnCount(int columnCount) {
@@ -91,7 +96,8 @@ public class SubscriptionsRecyclerAdapter extends SelectableAdapter<Subscription
             return;
         }
         Feed feed = (Feed) listItems.get(position);
-        holder.bind(feed, columnCount, feedCounters.containsKey(feed.getId()) ? feedCounters.get(feed.getId()) : 0);
+        holder.bind(feed, columnCount, feedCounters.containsKey(feed.getId()) ? feedCounters.get(feed.getId()) : 0,
+                queueCounts.containsKey(feed.getId()) ? queueCounts.get(feed.getId()) : 0);
         int cardMargin = 0;
         if (inActionMode()) {
             if (holder.selectIcon != null) {

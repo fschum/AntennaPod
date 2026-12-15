@@ -49,6 +49,6 @@ public class AddToQueueSwipeAction implements SwipeAction {
         if (item.getMedia() == null) {
             return false;
         }
-        return filter.showNotQueued || filter.showNew;
+        return filter.showNotQueued; // new episodes stay in the inbox when queued
     }
 }

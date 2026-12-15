@@ -69,6 +69,19 @@
         tools:text="@sample/episodes.json/data/title" />
 
     <TextView
+        android:id="@+id/queueCountPill"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginEnd="12dp"
+        android:gravity="center_vertical"
+        android:drawablePadding="2dp"
+        android:textColor="?android:attr/textColorTertiary"
+        android:textSize="14sp"
+        android:visibility="gone"
+        android:contentDescription="@string/queue_label" />
+
+    <TextView
         android:id="@+id/countViewPill"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

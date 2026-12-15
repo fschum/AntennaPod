@@ -48,7 +48,11 @@ public class TagQueueHelper {
     }
 
     public static FeedItemFilter newEpisodesFilter(String tag) {
-        FeedItemFilter filter = new FeedItemFilter(FeedItemFilter.NEW);
+        return newEpisodesFilter(tag, FeedItemFilter.NEW);
+    }
+
+    private static FeedItemFilter newEpisodesFilter(String tag, String... properties) {
+        FeedItemFilter filter = new FeedItemFilter(properties);
         long[] feedIds = feedIdsForTag(tag);
         return feedIds == null ? filter : new FeedItemFilter(filter, feedIds);
     }
@@ -57,7 +61,8 @@ public class TagQueueHelper {
         Context appContext = context.getApplicationContext();
         Completable.fromAction(() -> {
             List<FeedItem> items = DBReader.getEpisodes(0, Integer.MAX_VALUE,
-                    newEpisodesFilter(tag), UserPreferences.getInboxSortedOrder());
+                    newEpisodesFilter(tag, FeedItemFilter.NEW, FeedItemFilter.NOT_QUEUED),
+                    UserPreferences.getInboxSortedOrder());
             List<FeedItem> withMedia = new ArrayList<>();
             for (FeedItem item : items) {
                 if (item.hasMedia()) {

@@ -1,7 +1,10 @@
 package de.danoeh.antennapod.ui.screen.subscriptions;
 
 import android.app.Activity;
+import android.graphics.drawable.Drawable;
 import android.view.View;
+import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.graphics.drawable.DrawableCompat;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -20,6 +23,7 @@ public class SubscriptionViewHolder extends RecyclerView.ViewHolder {
     public final TextView title;
     public final ImageView coverImage;
     public final TextView count;
+    public final TextView queueCount;
     public final TextView fallbackTitle;
     public final ImageView gradient;
     public final ImageView selectIcon;
@@ -32,6 +36,7 @@ public class SubscriptionViewHolder extends RecyclerView.ViewHolder {
         title = itemView.findViewById(R.id.titleLabel);
         coverImage = itemView.findViewById(R.id.coverImage);
         count = itemView.findViewById(R.id.countViewPill);
+        queueCount = itemView.findViewById(R.id.queueCountPill);
         fallbackTitle = itemView.findViewById(R.id.fallbackTitleLabel);
         gradient = itemView.findViewById(R.id.gradientOverlay);
         selectIcon = itemView.findViewById(R.id.selectedIcon);
@@ -41,6 +46,26 @@ public class SubscriptionViewHolder extends RecyclerView.ViewHolder {
     }
 
     public void bind(Feed feed, int columnCount, int counter) {
+        bind(feed, columnCount, counter, 0);
+    }
+
+    public void bind(Feed feed, int columnCount, int counter, int queueCounter) {
+        if (queueCount != null) {
+            if (queueCounter > 0) {
+                queueCount.setText(NumberFormat.getInstance().format(queueCounter));
+                Drawable icon = AppCompatResources.getDrawable(itemView.getContext(), R.drawable.ic_playlist_play);
+                if (icon != null) {
+                    icon = DrawableCompat.wrap(icon.mutate());
+                    DrawableCompat.setTint(icon, queueCount.getCurrentTextColor());
+                    int size = (int) (queueCount.getTextSize() * 1.2f);
+                    icon.setBounds(0, 0, size, size);
+                }
+                queueCount.setCompoundDrawablesRelative(icon, null, null, null);
+                queueCount.setVisibility(View.VISIBLE);
+            } else {
+                queueCount.setVisibility(View.GONE);
+            }
+        }
         title.setText(feed.getTitle());
         fallbackTitle.setText(feed.getTitle());
         coverImage.setContentDescription(feed.getTitle());

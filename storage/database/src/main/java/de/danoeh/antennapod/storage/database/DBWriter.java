@@ -357,9 +357,6 @@ public class DBWriter {
                     item.addTag(FeedItem.TAG_QUEUE);
                     EventBus.getDefault().post(QueueEvent.added(item, index));
                     EventBus.getDefault().post(new FeedItemEvent(Collections.singletonList(item), false));
-                    if (item.isNew()) {
-                        DBWriter.markItemsPlayed(FeedItem.UNPLAYED, false, Collections.singletonList(item));
-                    }
                 }
             }
 
@@ -369,7 +366,7 @@ public class DBWriter {
     }
 
     /**
-     * Appends FeedItem objects to the end of the queue. The 'read'-attribute of all items will be set to true.
+     * Appends FeedItem objects to the end of the queue. New items stay in the inbox.
      * If a FeedItem is already in the queue, the FeedItem will not change its position in the queue.
      *
      * @param context  A context that is used for opening a database connection.
@@ -385,7 +382,6 @@ public class DBWriter {
             adapter.open();
             final List<FeedItem> queue = DBReader.getQueue();
 
-            List<FeedItem>  markAsUnplayed = new ArrayList<>();
             List<QueueEvent> events = new ArrayList<>();
             List<FeedItem> updatedItems = new ArrayList<>();
             ItemEnqueuePositionCalculator positionCalculator =
@@ -403,9 +399,6 @@ public class DBWriter {
 
                 item.addTag(FeedItem.TAG_QUEUE);
                 updatedItems.add(item);
-                if (item.isNew()) {
-                    markAsUnplayed.add(item);
-                }
                 insertPosition++;
             }
             if (!updatedItems.isEmpty()) {
@@ -415,7 +408,6 @@ public class DBWriter {
                     EventBus.getDefault().post(event);
                 }
                 EventBus.getDefault().post(new FeedItemEvent(updatedItems, false));
-                DBWriter.markItemsPlayed(FeedItem.UNPLAYED, false, markAsUnplayed);
             }
             adapter.close();
             AutoDownloadManager.getInstance().autodownloadUndownloadedItems(context);

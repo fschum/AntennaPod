@@ -30,6 +30,8 @@ import de.danoeh.antennapod.event.FeedItemEvent;
 import de.danoeh.antennapod.event.FeedListUpdateEvent;
 import de.danoeh.antennapod.event.FeedUpdateRunningEvent;
 import de.danoeh.antennapod.event.MessageEvent;
+import de.danoeh.antennapod.event.QueueEvent;
+import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
 import de.danoeh.antennapod.model.feed.FeedPreferences;
@@ -57,7 +59,9 @@ import org.greenrobot.eventbus.ThreadMode;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -88,6 +92,7 @@ public class SubscriptionFragment extends Fragment
     private RecyclerView subscriptionRecycler;
     private SubscriptionsRecyclerAdapter subscriptionAdapter;
     private ItemTouchHelper dragHelper;
+    private volatile Map<Long, Integer> queueCounts = Collections.emptyMap();
     private RecyclerView tagsRecycler;
     private SubscriptionTagAdapter tagAdapter;
     private EmptyViewHandler emptyView;
@@ -523,6 +528,12 @@ public class SubscriptionFragment extends Fragment
                                     UserPreferences.getFeedOrder(), UserPreferences.getFeedCounterSetting(),
                                     stateToShow);
                             List<NavDrawerData.TagItem> tags = DBReader.getAllTags(stateToShow);
+                            Map<Long, Integer> counts = new HashMap<>();
+                            for (FeedItem item : DBReader.getQueue()) {
+                                Integer c = counts.get(item.getFeedId());
+                                counts.put(item.getFeedId(), c == null ? 1 : c + 1);
+                            }
+                            queueCounts = counts;
                             return new Pair<>(navDrawerData, tags);
                         })
                 .subscribeOn(Schedulers.computation())
@@ -561,6 +572,7 @@ public class SubscriptionFragment extends Fragment
                             subscriptionAdapter.endSelectMode();
                         }
                         feeds = openedFolderFeeds;
+                        subscriptionAdapter.setQueueCounts(queueCounts);
                         progressBar.setVisibility(View.GONE);
                         if (isGroupedByTag() && FeedPreferences.TAG_ROOT.equals(tagAdapter.getSelectedTag())) {
                             List<NavDrawerData.TagItem> sections = new ArrayList<>();
@@ -646,6 +658,11 @@ public class SubscriptionFragment extends Fragment
             return false;
         }
         return TagMenuHandler.onMenuItemClicked(this, selectedTag, item, tagAdapter);
+    }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onQueueChanged(QueueEvent event) {
+        loadSubscriptionsAndTags();
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
