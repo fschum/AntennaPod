@@ -10,7 +10,7 @@ import android.widget.ArrayAdapter;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
-import androidx.recyclerview.widget.GridLayoutManager;
+import com.google.android.material.chip.Chip;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import de.danoeh.antennapod.R;
 import de.danoeh.antennapod.databinding.EditTagsDialogBinding;
@@ -22,14 +22,13 @@ import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.database.NavDrawerData;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
-import de.danoeh.antennapod.ui.SimpleChipAdapter;
 import de.danoeh.antennapod.ui.common.Keyboard;
-import de.danoeh.antennapod.ui.common.ItemOffsetDecoration;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -39,7 +38,7 @@ public class TagSettingsDialog extends DialogFragment {
     private static final String ARG_FEED_PREFERENCES = "feed_preferences";
     private List<String> displayedTags;
     private EditTagsDialogBinding viewBinding;
-    private SimpleChipAdapter adapter;
+    private final List<String> allTags = new ArrayList<>();
 
     public static TagSettingsDialog newInstance(List<FeedPreferences> preferencesList) {
         TagSettingsDialog fragment = new TagSettingsDialog();
@@ -63,21 +62,8 @@ public class TagSettingsDialog extends DialogFragment {
         displayedTags.remove(FeedPreferences.TAG_ROOT);
 
         viewBinding = EditTagsDialogBinding.inflate(getLayoutInflater());
-        viewBinding.tagsRecycler.setLayoutManager(new GridLayoutManager(getContext(), 2));
-        viewBinding.tagsRecycler.addItemDecoration(new ItemOffsetDecoration(getContext(), 4));
-        adapter = new SimpleChipAdapter(getContext()) {
-            @Override
-            protected List<String> getChips() {
-                return displayedTags;
-            }
-
-            @Override
-            protected void onRemoveClicked(int position) {
-                displayedTags.remove(position);
-                notifyDataSetChanged();
-            }
-        };
-        viewBinding.tagsRecycler.setAdapter(adapter);
+        allTags.addAll(displayedTags);
+        rebuildChips();
         viewBinding.rootFolderCheckbox.setChecked(commonTags.contains(FeedPreferences.TAG_ROOT));
         viewBinding.rootFolderCheckbox.setVisibility(UserPreferences.isBottomNavigationEnabled()
                 ? View.GONE : View.VISIBLE);
@@ -129,6 +115,12 @@ public class TagSettingsDialog extends DialogFragment {
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                         result -> {
+                            for (String tag : result) {
+                                if (!allTags.contains(tag)) {
+                                    allTags.add(tag);
+                                }
+                            }
+                            rebuildChips();
                             ArrayAdapter<String> acAdapter = new ArrayAdapter<String>(getContext(),
                                     R.layout.single_tag_text_view, result);
                             viewBinding.newTagEditText.setAdapter(acAdapter);
@@ -144,8 +136,31 @@ public class TagSettingsDialog extends DialogFragment {
             return;
         }
         displayedTags.add(name);
+        if (!allTags.contains(name)) {
+            allTags.add(name);
+        }
         viewBinding.newTagEditText.setText("");
-        adapter.notifyDataSetChanged();
+        rebuildChips();
+    }
+
+    private void rebuildChips() {
+        Collections.sort(allTags, String.CASE_INSENSITIVE_ORDER);
+        viewBinding.tagsChipGroup.removeAllViews();
+        for (String tag : allTags) {
+            Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_tag_chip, viewBinding.tagsChipGroup, false);
+            chip.setId(View.generateViewId());
+            chip.setText(tag);
+            chip.setLongClickable(false);
+            chip.setChecked(displayedTags.contains(tag));
+            chip.setOnCheckedChangeListener((button, checked) -> {
+                displayedTags.remove(tag);
+                if (checked) {
+                    displayedTags.add(tag);
+                }
+            });
+            viewBinding.tagsChipGroup.addView(chip);
+        }
+        viewBinding.tapToAssignInfo.setVisibility(allTags.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private void updatePreferencesTags(List<FeedPreferences> feedPreferencesList, Set<String> commonTags) {

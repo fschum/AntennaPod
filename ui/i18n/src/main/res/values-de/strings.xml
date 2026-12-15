@@ -191,6 +191,7 @@
     <string name="add_to_queue_label">Zur Warteschlange hinzufügen</string>
     <string name="add_new_episodes_to_queue_label">Neue Folgen zur Warteschlange</string>
     <string name="feed_moved_to_tag">%1$s nach %2$s verschoben</string>
+    <string name="tags_tap_to_assign">Tippe auf einen Tag, um ihn zuzuordnen oder zu entfernen, oder lege unten einen neuen an.</string>
     <string name="remove_from_queue_label">Aus der Warteschlange entfernen</string>
     <plurals name="removed_from_inbox_batch_label">
         <item quantity="one">%d Episode aus dem Posteingang entfernt.</item>
