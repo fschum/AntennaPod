@@ -121,6 +121,11 @@ public class SubscriptionsRecyclerAdapter extends SelectableAdapter<Subscription
         }
         animateCardMargin(holder, cardMargin);
 
+        if (hasSections()) {
+            // Long-press is handled by the drag helper: dragging moves the feed, releasing selects it
+            holder.itemView.setOnLongClickListener(null);
+            holder.itemView.setLongClickable(false);
+        } else
         holder.itemView.setOnLongClickListener(v -> {
             if (!inActionMode()) {
                 startSelectMode(holder.getBindingAdapterPosition());
@@ -166,6 +171,29 @@ public class SubscriptionsRecyclerAdapter extends SelectableAdapter<Subscription
     protected void onSectionLongClick(String tag, View anchor) {
     }
 
+    public boolean hasSections() {
+        return grouped && !listItems.isEmpty() && listItems.get(0) instanceof NavDrawerData.TagItem;
+    }
+
+    /** Tag of the section the given position belongs to. */
+    public String getSectionAt(int position) {
+        for (int i = Math.min(position, listItems.size() - 1); i >= 0; i--) {
+            if (listItems.get(i) instanceof NavDrawerData.TagItem) {
+                return ((NavDrawerData.TagItem) listItems.get(i)).getTitle();
+            }
+        }
+        return null;
+    }
+
+    public boolean moveItem(int from, int to) {
+        if (to <= 0 || from <= 0 || from >= listItems.size() || to >= listItems.size()) {
+            return false;
+        }
+        listItems.add(to, listItems.remove(from));
+        notifyItemMoved(from, to);
+        return true;
+    }
+
     public boolean isSection(int position) {
         return position >= 0 && position < listItems.size() && listItems.get(position) instanceof NavDrawerData.TagItem;
     }
@@ -179,7 +207,7 @@ public class SubscriptionsRecyclerAdapter extends SelectableAdapter<Subscription
         rebuildSections();
     }
 
-    private void rebuildSections() {
+    public void rebuildSections() {
         List<Object> items = new ArrayList<>();
         Map<Long, Feed> unique = new LinkedHashMap<>();
         for (NavDrawerData.TagItem section : sections) {

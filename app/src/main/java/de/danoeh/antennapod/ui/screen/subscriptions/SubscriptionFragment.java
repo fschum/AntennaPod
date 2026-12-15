@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.ContextMenu;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
@@ -15,6 +16,7 @@ import androidx.annotation.NonNull;
 import androidx.core.util.Pair;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -27,12 +29,14 @@ import de.danoeh.antennapod.activity.MainActivity;
 import de.danoeh.antennapod.event.FeedItemEvent;
 import de.danoeh.antennapod.event.FeedListUpdateEvent;
 import de.danoeh.antennapod.event.FeedUpdateRunningEvent;
+import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
 import de.danoeh.antennapod.model.feed.FeedPreferences;
 import de.danoeh.antennapod.model.feed.SubscriptionsFilter;
 import de.danoeh.antennapod.net.download.serviceinterface.FeedUpdateManager;
 import de.danoeh.antennapod.storage.database.DBReader;
+import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.database.NavDrawerData;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.MenuItemUtils;
@@ -83,6 +87,7 @@ public class SubscriptionFragment extends Fragment
 
     private RecyclerView subscriptionRecycler;
     private SubscriptionsRecyclerAdapter subscriptionAdapter;
+    private ItemTouchHelper dragHelper;
     private RecyclerView tagsRecycler;
     private SubscriptionTagAdapter tagAdapter;
     private EmptyViewHandler emptyView;
@@ -257,6 +262,95 @@ public class SubscriptionFragment extends Fragment
         setColumnNumber(prefs.getInt(PREF_NUM_COLUMNS, getDefaultNumOfColumns()));
         subscriptionAdapter.setOnSelectModeListener(this);
         subscriptionRecycler.setAdapter(subscriptionAdapter);
+        attachDragHelper();
+    }
+
+    private void attachDragHelper() {
+        if (dragHelper != null) {
+            return;
+        }
+        dragHelper = new ItemTouchHelper(new ItemTouchHelper.Callback() {
+            private String originTag;
+            private Feed draggedFeed;
+            private boolean moved;
+
+            @Override
+            public int getMovementFlags(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder vh) {
+                int pos = vh.getBindingAdapterPosition();
+                if (!subscriptionAdapter.hasSections() || subscriptionAdapter.isSection(pos)) {
+                    return 0;
+                }
+                int flags = ItemTouchHelper.UP | ItemTouchHelper.DOWN
+                        | ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT;
+                return makeMovementFlags(flags, 0);
+            }
+
+            @Override
+            public boolean onMove(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder vh,
+                                  @NonNull RecyclerView.ViewHolder target) {
+                boolean ok = subscriptionAdapter.moveItem(vh.getBindingAdapterPosition(),
+                        target.getBindingAdapterPosition());
+                moved |= ok;
+                return ok;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder vh, int direction) {
+            }
+
+            @Override
+            public void onSelectedChanged(RecyclerView.ViewHolder vh, int actionState) {
+                super.onSelectedChanged(vh, actionState);
+                if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && vh != null) {
+                    int pos = vh.getBindingAdapterPosition();
+                    draggedFeed = (Feed) subscriptionAdapter.getItem(pos);
+                    originTag = subscriptionAdapter.getSectionAt(pos);
+                    moved = false;
+                    vh.itemView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                }
+            }
+
+            @Override
+            public void clearView(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder vh) {
+                super.clearView(rv, vh);
+                int pos = vh.getBindingAdapterPosition();
+                if (draggedFeed == null || pos == RecyclerView.NO_POSITION) {
+                    return;
+                }
+                Feed feed = draggedFeed;
+                draggedFeed = null;
+                if (!moved) {
+                    if (!subscriptionAdapter.inActionMode()) {
+                        subscriptionAdapter.startSelectMode(pos);
+                    }
+                    return;
+                }
+                subscriptionAdapter.endSelectMode();
+                String targetTag = subscriptionAdapter.getSectionAt(pos);
+                rv.post(() -> moveFeedToTag(feed, originTag, targetTag));
+            }
+        });
+        dragHelper.attachToRecyclerView(subscriptionRecycler);
+    }
+
+    private void moveFeedToTag(Feed feed, String originTag, String targetTag) {
+        if (targetTag == null || targetTag.equals(originTag)) {
+            subscriptionAdapter.rebuildSections();
+            return;
+        }
+        FeedPreferences preferences = feed.getPreferences();
+        Set<String> tags = preferences.getTags();
+        if (!FeedPreferences.TAG_UNTAGGED.equals(originTag)) {
+            tags.remove(originTag);
+        }
+        if (!FeedPreferences.TAG_UNTAGGED.equals(targetTag)) {
+            tags.add(targetTag);
+        }
+        DBWriter.setFeedPreferences(preferences);
+        String targetName = FeedPreferences.TAG_UNTAGGED.equals(targetTag)
+                ? getString(R.string.tag_untagged) : targetTag;
+        EventBus.getDefault().post(new MessageEvent(
+                getString(R.string.feed_moved_to_tag, feed.getTitle(), targetName)));
     }
 
     @Override

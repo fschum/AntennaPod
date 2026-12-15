@@ -276,6 +276,7 @@
     </plurals>
     <string name="add_to_queue_label">Add to queue</string>
     <string name="add_new_episodes_to_queue_label">Add new episodes to queue</string>
+    <string name="feed_moved_to_tag">%1$s moved to %2$s</string>
     <plurals name="added_to_queue_message">
         <item quantity="one">%d episode added to queue.</item>
         <item quantity="other">%d episodes added to queue.</item>
