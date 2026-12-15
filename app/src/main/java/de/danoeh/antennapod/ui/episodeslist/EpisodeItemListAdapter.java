@@ -97,6 +97,7 @@ public class EpisodeItemListAdapter extends SelectableAdapter<EpisodeItemViewHol
 
         // Reset state of recycled views
         holder.coverHolder.setVisibility(View.VISIBLE);
+        holder.applyCoverSize();
         holder.dragHandle.setVisibility(View.GONE);
 
         beforeBindViewHolder(holder, pos);

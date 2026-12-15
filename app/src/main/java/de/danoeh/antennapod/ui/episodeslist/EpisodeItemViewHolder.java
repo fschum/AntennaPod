@@ -89,6 +89,26 @@ public class EpisodeItemViewHolder extends RecyclerView.ViewHolder {
         itemView.setTag(this);
     }
 
+    /**
+     * Applies the "image size in lists" setting. Returns false if the cover is hidden.
+     */
+    public boolean applyCoverSize() {
+        String size = UserPreferences.getListImageSize();
+        if (UserPreferences.LIST_IMAGE_NONE.equals(size)) {
+            coverHolder.setVisibility(View.GONE);
+            return false;
+        }
+        int dp = UserPreferences.LIST_IMAGE_SMALL.equals(size) ? 36 : 56;
+        int px = (int) (dp * itemView.getResources().getDisplayMetrics().density);
+        ViewGroup.LayoutParams params = coverHolder.getLayoutParams();
+        if (params.width != px) {
+            params.width = px;
+            params.height = px;
+            coverHolder.setLayoutParams(params);
+        }
+        return true;
+    }
+
     public void bind(FeedItem item) {
         this.item = item;
         placeholder.setText(item.getFeed().getTitle());

@@ -58,6 +58,10 @@ public abstract class UserPreferences {
     public static final String PREF_DEFAULT_PAGE = "prefDefaultPage";
     public static final String PREF_FILTER_FEED = "prefSubscriptionsFilter";
     public static final String PREF_SUBSCRIPTION_TITLE = "prefSubscriptionTitle";
+    public static final String PREF_LIST_IMAGE_SIZE = "prefListImageSize";
+    public static final String LIST_IMAGE_NORMAL = "normal";
+    public static final String LIST_IMAGE_SMALL = "small";
+    public static final String LIST_IMAGE_NONE = "none";
     public static final String PREF_BACK_OPENS_DRAWER = "prefBackButtonOpensDrawer";
     public static final String PREF_BOTTOM_NAVIGATION = "prefBottomNavigation";
     private static final String PREF_PARENTAL_CONTROL_PASSWORD = "prefParentalControlPassword";
@@ -872,6 +876,13 @@ public abstract class UserPreferences {
 
     public static void setSubscriptionsFilter(SubscriptionsFilter value) {
         prefs.edit().putString(PREF_FILTER_FEED, value.serialize()).apply();
+    }
+
+    /**
+     * Size of the cover images in episode lists and the subscription list: normal, small or none.
+     */
+    public static String getListImageSize() {
+        return prefs.getString(PREF_LIST_IMAGE_SIZE, LIST_IMAGE_NORMAL);
     }
 
     public static boolean shouldShowSubscriptionTitle() {

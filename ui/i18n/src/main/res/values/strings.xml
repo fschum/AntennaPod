@@ -278,6 +278,11 @@
     <string name="add_new_episodes_to_queue_label">Add new episodes to queue</string>
     <string name="feed_moved_to_tag">%1$s moved to %2$s</string>
     <string name="tags_tap_to_assign">Tap a tag to assign or remove it, or add a new one below.</string>
+    <string name="pref_list_image_size_title">Image size in lists</string>
+    <string name="pref_list_image_size_sum">Size of the cover images in episode lists and in the subscription list view</string>
+    <string name="list_image_size_normal">Normal</string>
+    <string name="list_image_size_small">Small</string>
+    <string name="list_image_size_none">Hidden</string>
     <plurals name="added_to_queue_message">
         <item quantity="one">%d episode added to queue.</item>
         <item quantity="other">%d episodes added to queue.</item>

@@ -24,6 +24,13 @@
             android:summary="@string/pref_episode_cover_summary"
             android:defaultValue="true"
             android:enabled="true"/>
+        <de.danoeh.antennapod.ui.preferences.preference.MaterialListPreference
+            android:entryValues="@array/list_image_size_values"
+            android:entries="@array/list_image_size_titles"
+            android:key="prefListImageSize"
+            android:title="@string/pref_list_image_size_title"
+            android:summary="@string/pref_list_image_size_sum"
+            android:defaultValue="normal"/>
         <SwitchPreferenceCompat
             android:title="@string/pref_show_remain_time_title"
             android:key="showTimeLeft"

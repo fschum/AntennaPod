@@ -261,6 +261,18 @@
         <item>@string/sleep_timer_label</item>
     </string-array>
 
+    <string-array name="list_image_size_values">
+        <item>normal</item>
+        <item>small</item>
+        <item>none</item>
+    </string-array>
+
+    <string-array name="list_image_size_titles">
+        <item>@string/list_image_size_normal</item>
+        <item>@string/list_image_size_small</item>
+        <item>@string/list_image_size_none</item>
+    </string-array>
+
     <string-array name="default_page_values">
         <item>HomeFragment</item>
         <item>QueueFragment</item>

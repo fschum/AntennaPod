@@ -3,6 +3,7 @@ package de.danoeh.antennapod.ui.screen.subscriptions;
 import android.app.Activity;
 import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.view.ViewGroup;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.graphics.drawable.DrawableCompat;
 import android.widget.ImageView;
@@ -24,6 +25,7 @@ public class SubscriptionViewHolder extends RecyclerView.ViewHolder {
     public final ImageView coverImage;
     public final TextView count;
     public final TextView queueCount;
+    public final View listCoverCard;
     public final TextView fallbackTitle;
     public final ImageView gradient;
     public final ImageView selectIcon;
@@ -37,6 +39,7 @@ public class SubscriptionViewHolder extends RecyclerView.ViewHolder {
         coverImage = itemView.findViewById(R.id.coverImage);
         count = itemView.findViewById(R.id.countViewPill);
         queueCount = itemView.findViewById(R.id.queueCountPill);
+        listCoverCard = itemView.findViewById(R.id.listCoverCard);
         fallbackTitle = itemView.findViewById(R.id.fallbackTitleLabel);
         gradient = itemView.findViewById(R.id.gradientOverlay);
         selectIcon = itemView.findViewById(R.id.selectedIcon);
@@ -50,6 +53,18 @@ public class SubscriptionViewHolder extends RecyclerView.ViewHolder {
     }
 
     public void bind(Feed feed, int columnCount, int counter, int queueCounter) {
+        if (listCoverCard != null) {
+            String size = UserPreferences.getListImageSize();
+            listCoverCard.setVisibility(UserPreferences.LIST_IMAGE_NONE.equals(size) ? View.GONE : View.VISIBLE);
+            int px = (int) ((UserPreferences.LIST_IMAGE_SMALL.equals(size) ? 36 : 56)
+                    * itemView.getResources().getDisplayMetrics().density);
+            ViewGroup.LayoutParams params = listCoverCard.getLayoutParams();
+            if (params.width != px) {
+                params.width = px;
+                params.height = px;
+                listCoverCard.setLayoutParams(params);
+            }
+        }
         if (queueCount != null) {
             if (queueCounter > 0) {
                 queueCount.setText(NumberFormat.getInstance().format(queueCounter));
