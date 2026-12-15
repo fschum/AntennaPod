@@ -189,6 +189,7 @@
     <string name="mark_read_no_media_label">Als gelesen markieren</string>
     <string name="mark_unread_label_no_media">Als ungelesen markieren</string>
     <string name="add_to_queue_label">Zur Warteschlange hinzufügen</string>
+    <string name="add_new_episodes_to_queue_label">Neue Folgen zur Warteschlange</string>
     <string name="remove_from_queue_label">Aus der Warteschlange entfernen</string>
     <plurals name="removed_from_inbox_batch_label">
         <item quantity="one">%d Episode aus dem Posteingang entfernt.</item>

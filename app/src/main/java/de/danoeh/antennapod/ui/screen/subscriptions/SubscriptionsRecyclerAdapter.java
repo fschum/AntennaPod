@@ -147,7 +147,10 @@ public class SubscriptionsRecyclerAdapter extends SelectableAdapter<Subscription
         count.setText(String.valueOf(section.getFeeds().size()));
         boolean collapsed = collapsedSections.contains(section.getTitle());
         arrow.setRotation(collapsed ? -90 : 0);
-        holder.itemView.setOnLongClickListener(null);
+        holder.itemView.setOnLongClickListener(v -> {
+            onSectionLongClick(section.getTitle(), v);
+            return true;
+        });
         holder.itemView.setOnClickListener(v -> {
             if (!collapsedSections.remove(section.getTitle())) {
                 collapsedSections.add(section.getTitle());
@@ -158,6 +161,9 @@ public class SubscriptionsRecyclerAdapter extends SelectableAdapter<Subscription
     }
 
     protected void onSectionCollapsedChanged(Set<String> collapsed) {
+    }
+
+    protected void onSectionLongClick(String tag, View anchor) {
     }
 
     public boolean isSection(int position) {

@@ -32,6 +32,7 @@ import de.danoeh.antennapod.model.feed.SubscriptionsFilter;
 import de.danoeh.antennapod.storage.database.NavDrawerData;
 import de.danoeh.antennapod.ui.common.ItemOffsetDecoration;
 import de.danoeh.antennapod.ui.screen.subscriptions.SubscriptionTagAdapter;
+import de.danoeh.antennapod.ui.screen.subscriptions.TagQueueHelper;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.Disposable;
@@ -77,6 +78,14 @@ public class InboxFragment extends EpisodesListFragment {
         tagAdapter = new SubscriptionTagAdapter(getActivity()) {
             @Override
             public void onCreateContextMenu(ContextMenu menu, View v, ContextMenu.ContextMenuInfo menuInfo) {
+                NavDrawerData.TagItem tag = tagAdapter.getLongPressedItem();
+                if (tag == null) {
+                    return;
+                }
+                menu.add(R.string.add_new_episodes_to_queue_label).setOnMenuItemClickListener(item -> {
+                    TagQueueHelper.addNewEpisodesToQueue(requireContext(), tag.getTitle());
+                    return true;
+                });
             }
 
             @Override
@@ -178,27 +187,7 @@ public class InboxFragment extends EpisodesListFragment {
     }
 
     private FeedItemFilter updateInboxFilter() {
-        FeedItemFilter filter = new FeedItemFilter(FeedItemFilter.NEW);
-        String tag = selectedTag;
-        if (!FeedPreferences.TAG_ROOT.equals(tag)) {
-            List<Long> ids = new ArrayList<>();
-            for (Feed feed : DBReader.getFeedList()) {
-                if (feed.getState() != Feed.STATE_SUBSCRIBED) {
-                    continue;
-                }
-                boolean untagged = feed.getPreferences().getTags().isEmpty()
-                        || (feed.getPreferences().getTags().size() == 1
-                            && feed.getPreferences().getTags().contains(FeedPreferences.TAG_ROOT));
-                if (FeedPreferences.TAG_UNTAGGED.equals(tag) ? untagged : feed.getPreferences().getTags().contains(tag)) {
-                    ids.add(feed.getId());
-                }
-            }
-            long[] feedIds = new long[ids.size()];
-            for (int i = 0; i < feedIds.length; i++) {
-                feedIds[i] = ids.get(i);
-            }
-            filter = new FeedItemFilter(filter, feedIds);
-        }
+        FeedItemFilter filter = TagQueueHelper.newEpisodesFilter(selectedTag);
         inboxFilter = filter;
         return filter;
     }
@@ -230,6 +219,9 @@ public class InboxFragment extends EpisodesListFragment {
             } else {
                 showRemoveAllDialog();
             }
+            return true;
+        } else if (item.getItemId() == R.id.inbox_add_to_queue) {
+            TagQueueHelper.addNewEpisodesToQueue(requireContext(), selectedTag);
             return true;
         } else if (item.getItemId() == R.id.inbox_sort) {
             new InboxSortDialog().show(getChildFragmentManager(), "SortDialog");

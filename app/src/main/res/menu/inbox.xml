@@ -15,6 +15,11 @@
         custom:showAsAction="never" />
 
     <item
+        android:id="@+id/inbox_add_to_queue"
+        android:title="@string/add_new_episodes_to_queue_label"
+        custom:showAsAction="never" />
+
+    <item
         android:id="@+id/inbox_sort"
         android:title="@string/sort" />
 

@@ -8,6 +8,7 @@ import android.view.ContextMenu;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.PopupMenu;
 import android.view.ViewGroup;
 import android.widget.ProgressBar;
 import androidx.annotation.NonNull;
@@ -241,6 +242,16 @@ public class SubscriptionFragment extends Fragment
             @Override
             protected void onSectionCollapsedChanged(Set<String> collapsed) {
                 prefs.edit().putStringSet(PREF_COLLAPSED_TAGS, new HashSet<>(collapsed)).apply();
+            }
+
+            @Override
+            protected void onSectionLongClick(String tag, View anchor) {
+                PopupMenu popup = new PopupMenu(requireContext(), anchor);
+                popup.getMenu().add(R.string.add_new_episodes_to_queue_label).setOnMenuItemClickListener(item -> {
+                    TagQueueHelper.addNewEpisodesToQueue(requireContext(), tag);
+                    return true;
+                });
+                popup.show();
             }
         };
         setColumnNumber(prefs.getInt(PREF_NUM_COLUMNS, getDefaultNumOfColumns()));
