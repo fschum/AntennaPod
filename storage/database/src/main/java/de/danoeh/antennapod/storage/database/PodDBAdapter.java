@@ -1337,6 +1337,17 @@ public class PodDBAdapter {
         }
     }
 
+    public final Map<Long, Long> getLatestPubDates() {
+        Map<Long, Long> result = new HashMap<>();
+        try (Cursor cursor = db.rawQuery("SELECT " + KEY_FEED + ", MAX(" + KEY_PUBDATE + ") FROM "
+                + TABLE_NAME_FEED_ITEMS + " GROUP BY " + KEY_FEED, null)) {
+            while (cursor.moveToNext()) {
+                result.put(cursor.getLong(0), cursor.getLong(1));
+            }
+        }
+        return result;
+    }
+
     public final Map<Long, Integer> getFeedCounters(FeedCounter setting, long... feedIds) {
         String whereRead;
         String localFeedCondition = KEY_FEED + " IN (SELECT " + KEY_ID + " FROM " + TABLE_NAME_FEEDS

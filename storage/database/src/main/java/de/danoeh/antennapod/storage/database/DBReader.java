@@ -663,6 +663,24 @@ public final class DBReader {
         }
     }
 
+    @NonNull
+    public static synchronized Map<Long, Long> getLatestPubDates() {
+        PodDBAdapter adapter = PodDBAdapter.getInstance();
+        adapter.open();
+        Map<Long, Long> result = adapter.getLatestPubDates();
+        adapter.close();
+        return result;
+    }
+
+    @NonNull
+    public static synchronized Map<Long, Integer> getFeedCounters(FeedCounter feedCounter) {
+        PodDBAdapter adapter = PodDBAdapter.getInstance();
+        adapter.open();
+        Map<Long, Integer> result = adapter.getFeedCounters(feedCounter);
+        adapter.close();
+        return result;
+    }
+
     /**
      * Returns data necessary for displaying the navigation drawer. This includes
      * the list of subscriptions, the number of items in the queue and the number of unread

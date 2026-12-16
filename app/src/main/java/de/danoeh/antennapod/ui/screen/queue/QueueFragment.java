@@ -294,6 +294,9 @@ public class QueueFragment extends Fragment implements MaterialToolbar.OnMenuIte
         if (itemId == R.id.queue_lock) {
             toggleQueueLock();
             return true;
+        } else if (itemId == R.id.smartplay_item) {
+            new SmartPlayDialog(requireContext(), this::refreshInfoBar).show();
+            return true;
         } else if (itemId == R.id.queue_sort) {
             new QueueSortDialog().show(getChildFragmentManager().beginTransaction(), "SortDialog");
             return true;
@@ -513,7 +516,9 @@ public class QueueFragment extends Fragment implements MaterialToolbar.OnMenuIte
         }
         String episodes = getResources().getQuantityString(R.plurals.num_episodes, queue.size(), queue.size());
         String time = Converter.getDurationStringLocalized(getResources(), timeLeft, false);
-        infoBar.setText(getString(R.string.queue_time_left_label, episodes, time));
+        String info = getString(R.string.queue_time_left_label, episodes, time);
+        String smartPlay = SmartPlay.getActiveName(requireContext());
+        infoBar.setText(smartPlay != null ? smartPlay + "  ·  " + info : info);
 
         if (recyclerAdapter.inActionMode()) {
             infoBar.setVisibility(View.INVISIBLE);

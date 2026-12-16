@@ -66,6 +66,7 @@ import de.danoeh.antennapod.ui.screen.AddFeedFragment;
 import de.danoeh.antennapod.ui.screen.AllEpisodesFragment;
 import de.danoeh.antennapod.ui.screen.InboxFragment;
 import de.danoeh.antennapod.ui.screen.PlaybackHistoryFragment;
+import de.danoeh.antennapod.ui.screen.WhatToPlayFragment;
 import de.danoeh.antennapod.ui.screen.SearchFragment;
 import de.danoeh.antennapod.ui.screen.download.CompletedDownloadsFragment;
 import de.danoeh.antennapod.ui.screen.download.DownloadLogFragment;
@@ -449,6 +450,9 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
                 break;
             case FavoritesFragment.TAG:
                 fragment = new FavoritesFragment();
+                break;
+            case WhatToPlayFragment.TAG:
+                fragment = new WhatToPlayFragment();
                 break;
             case AddFeedFragment.TAG:
                 fragment = new AddFeedFragment();

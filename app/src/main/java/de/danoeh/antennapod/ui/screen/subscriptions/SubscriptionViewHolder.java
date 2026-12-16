@@ -20,7 +20,9 @@ import java.util.ArrayList;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.ui.CoverLoader;
+import de.danoeh.antennapod.ui.common.DateFormatter;
 import de.danoeh.antennapod.ui.common.ThemeUtils;
+import java.util.Date;
 
 import java.lang.ref.WeakReference;
 import java.text.NumberFormat;
@@ -32,6 +34,7 @@ public class SubscriptionViewHolder extends RecyclerView.ViewHolder {
     public final TextView queueCount;
     public final View listCoverCard;
     public final TextView tagsLabel;
+    public final TextView infoLabel;
     public final TextView fallbackTitle;
     public final ImageView gradient;
     public final ImageView selectIcon;
@@ -47,12 +50,28 @@ public class SubscriptionViewHolder extends RecyclerView.ViewHolder {
         queueCount = itemView.findViewById(R.id.queueCountPill);
         listCoverCard = itemView.findViewById(R.id.listCoverCard);
         tagsLabel = itemView.findViewById(R.id.tagsLabel);
+        infoLabel = itemView.findViewById(R.id.infoLabel);
         fallbackTitle = itemView.findViewById(R.id.fallbackTitleLabel);
         gradient = itemView.findViewById(R.id.gradientOverlay);
         selectIcon = itemView.findViewById(R.id.selectedIcon);
         card = itemView.findViewById(R.id.outerContainer);
         errorIcon = itemView.findViewById(R.id.errorIcon);
         this.mainActivityRef = new WeakReference<>(mainActivity);
+    }
+
+    public void bindInfo(int newCount, long latestPubDate) {
+        if (infoLabel == null) {
+            return;
+        }
+        List<String> parts = new ArrayList<>();
+        if (newCount > 0) {
+            parts.add(itemView.getContext().getString(R.string.subscription_info_new, newCount));
+        }
+        if (latestPubDate > 0) {
+            parts.add(DateFormatter.formatAbbrev(itemView.getContext(), new Date(latestPubDate)));
+        }
+        infoLabel.setText(TextUtils.join(" · ", parts));
+        infoLabel.setVisibility(parts.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     public void bind(Feed feed, int columnCount, int counter) {
@@ -135,6 +154,10 @@ public class SubscriptionViewHolder extends RecyclerView.ViewHolder {
             }
         }
         fallbackTitle.setPadding(textPadding, textPadding, textPadding, textPadding);
+        if (infoLabel != null) {
+            infoLabel.setPadding(textPadding, 0, textPadding, 0);
+            title.setPadding(textPadding, textPadding, textPadding, textPadding / 4);
+        }
 
         int textSize = 14;
         if (columnCount == 3) {

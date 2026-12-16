@@ -942,6 +942,25 @@
     </plurals>
     <string name="statistics_label_short">Statistiken</string>
     <string name="favorite_episodes_label_short">Favoriten</string>
+    <string name="what_to_play_label">Was zu spielen</string>
+    <string name="what_to_play_label_short">Spielen</string>
+    <string name="what_to_play_newest">Neueste Episoden</string>
+    <string name="what_to_play_recent">Zuletzt gespielt</string>
+    <string name="what_to_play_empty">Hier erscheinen neue, angefangene und Lieblings-Episoden.</string>
+    <string name="smartplay_label">SmartPlays</string>
+    <string name="smartplay_add">SmartPlay hinzufügen</string>
+    <string name="smartplay_edit">Bearbeiten</string>
+    <string name="smartplay_save">Speichern</string>
+    <string name="smartplay_name">Name</string>
+    <string name="smartplay_start_with">%1$d  Beginne mit</string>
+    <string name="smartplay_then_play">%1$d  Dann spiele</string>
+    <string name="smartplay_add_rule">+ Regel hinzufügen</string>
+    <string name="smartplay_newest">Neueste</string>
+    <string name="smartplay_oldest">Älteste</string>
+    <string name="smartplay_random">Zufällige</string>
+    <string name="smartplay_category">Kategorie: %1$s</string>
+    <string name="smartplay_nothing">Keine passenden ungespielten Episoden</string>
+    <string name="subscription_info_new">%1$d neu</string>
     <string name="feed_new_episodes_action_snackbar">Kann nicht geändert werden, wenn automatisches Herunterladen aktiviert ist.</string>
     <string name="remove_restore_feed_label">Deabonnieren / wiederherstellen</string>
     <string name="restoring_podcast_progress">Podcast %1$d von %2$d wird wiederhergestellt…</string>

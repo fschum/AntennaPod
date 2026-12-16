@@ -23,6 +23,7 @@ import de.danoeh.antennapod.ui.swipeactions.SwipeActions;
 public class PreferenceUpgrader {
     private static final String PREF_CONFIGURED_VERSION = "version_code";
     private static final String PREF_NAME = "app_version";
+    private static final String PREF_PLAY_DEFAULTS = "play_defaults_applied";
 
     private static SharedPreferences prefs;
 
@@ -37,6 +38,11 @@ public class PreferenceUpgrader {
 
             upgrade(oldVersion, newVersion, context);
             upgraderPrefs.edit().putInt(PREF_CONFIGURED_VERSION, newVersion).apply();
+        }
+        if (!upgraderPrefs.getBoolean(PREF_PLAY_DEFAULTS, false)) {
+            UserPreferences.setStreamOverDownload(true);
+            prefs.edit().putBoolean(UserPreferences.PREF_AUTO_DELETE, true).apply();
+            upgraderPrefs.edit().putBoolean(PREF_PLAY_DEFAULTS, true).apply();
         }
     }
 

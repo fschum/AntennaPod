@@ -32,6 +32,7 @@ import de.danoeh.antennapod.event.FeedUpdateRunningEvent;
 import de.danoeh.antennapod.event.MessageEvent;
 import de.danoeh.antennapod.event.QueueEvent;
 import de.danoeh.antennapod.model.feed.FeedItem;
+import de.danoeh.antennapod.model.feed.FeedCounter;
 import de.danoeh.antennapod.model.feed.Feed;
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
 import de.danoeh.antennapod.model.feed.FeedPreferences;
@@ -93,6 +94,8 @@ public class SubscriptionFragment extends Fragment
     private SubscriptionsRecyclerAdapter subscriptionAdapter;
     private ItemTouchHelper dragHelper;
     private volatile Map<Long, Integer> queueCounts = Collections.emptyMap();
+    private volatile Map<Long, Integer> newCounts = Collections.emptyMap();
+    private volatile Map<Long, Long> latestPubDates = Collections.emptyMap();
     private RecyclerView tagsRecycler;
     private SubscriptionTagAdapter tagAdapter;
     private EmptyViewHandler emptyView;
@@ -534,6 +537,8 @@ public class SubscriptionFragment extends Fragment
                                 counts.put(item.getFeedId(), c == null ? 1 : c + 1);
                             }
                             queueCounts = counts;
+                            newCounts = DBReader.getFeedCounters(FeedCounter.SHOW_NEW);
+                            latestPubDates = DBReader.getLatestPubDates();
                             return new Pair<>(navDrawerData, tags);
                         })
                 .subscribeOn(Schedulers.computation())
@@ -573,6 +578,7 @@ public class SubscriptionFragment extends Fragment
                         }
                         feeds = openedFolderFeeds;
                         subscriptionAdapter.setQueueCounts(queueCounts);
+                        subscriptionAdapter.setFeedInfo(newCounts, latestPubDates);
                         progressBar.setVisibility(View.GONE);
                         if (isGroupedByTag() && FeedPreferences.TAG_ROOT.equals(tagAdapter.getSelectedTag())) {
                             List<NavDrawerData.TagItem> sections = new ArrayList<>();

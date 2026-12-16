@@ -75,6 +75,19 @@
         tools:text="@sample/episodes.json/data/title" />
 
     <TextView
+        android:id="@+id/infoLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textSize="13sp"
+        android:textColor="?android:attr/textColorSecondary"
+        android:visibility="gone"
+        android:importantForAccessibility="no"
+        tools:text="117 neu · 9. Dez."
+        tools:visibility="visible" />
+
+    <TextView
         android:id="@+id/tagsLabel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

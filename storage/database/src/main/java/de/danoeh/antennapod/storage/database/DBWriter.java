@@ -454,6 +454,16 @@ public class DBWriter {
         });
     }
 
+    public static Future<?> setQueue(final List<FeedItem> items) {
+        return runOnDbThread(() -> {
+            PodDBAdapter adapter = PodDBAdapter.getInstance();
+            adapter.open();
+            adapter.setQueue(items);
+            adapter.close();
+            EventBus.getDefault().post(QueueEvent.setQueue(items));
+        });
+    }
+
     /**
      * Removes a FeedItem object from the queue.
      *

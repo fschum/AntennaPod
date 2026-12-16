@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="nav_drawer_section_tags">
+        <item>WhatToPlayFragment</item>
         <item>HomeFragment</item>
         <item>QueueFragment</item>
         <item>NewEpisodesFragment</item>

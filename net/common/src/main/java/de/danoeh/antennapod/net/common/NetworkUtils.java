@@ -55,7 +55,7 @@ public abstract class NetworkUtils {
     }
 
     public static boolean isStreamingAllowed() {
-        return UserPreferences.isAllowMobileStreaming() || !NetworkUtils.isNetworkRestricted();
+        return true;
     }
 
     public static boolean isFeedRefreshAllowed() {
