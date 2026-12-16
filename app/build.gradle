@@ -9,31 +9,44 @@ android {
     namespace "de.danoeh.antennapod"
 
     defaultConfig {
+        applicationId "app.podmanager"
         // Version code schema:
         // "1.2.3-beta4"    -> 1020304
         // "1.2.3"          -> 1020395
-        versionCode 3130001
-        versionName "3.13.0-beta1"
+        versionCode 3130100
+        versionName "1.0.0"
+    }
+
+    def podmanagerKeys = new Properties()
+    def podmanagerKeyFile = project.findProperty("podmanager.keystore")
+    if (podmanagerKeyFile != null && file(podmanagerKeyFile).exists()) {
+        file(podmanagerKeyFile).withInputStream { podmanagerKeys.load(it) }
+        podmanagerKeys.setProperty("storeFile",
+                new File(file(podmanagerKeyFile).parentFile, podmanagerKeys.getProperty("storeFile")).path)
     }
 
     signingConfigs {
         releaseConfig {
             enableV1Signing true
             enableV2Signing true
-            storeFile file(project.getProperties().getOrDefault("releaseStoreFile", "keystore"))
-            storePassword project.getProperties().getOrDefault("releaseStorePassword", "password")
-            keyAlias project.getProperties().getOrDefault("releaseKeyAlias", "alias")
-            keyPassword project.getProperties().getOrDefault("releaseKeyPassword", "password")
+            storeFile file(podmanagerKeys.getProperty("storeFile",
+                    project.getProperties().getOrDefault("releaseStoreFile", "keystore")))
+            storePassword podmanagerKeys.getProperty("storePassword",
+                    project.getProperties().getOrDefault("releaseStorePassword", "password"))
+            keyAlias podmanagerKeys.getProperty("keyAlias",
+                    project.getProperties().getOrDefault("releaseKeyAlias", "alias"))
+            keyPassword podmanagerKeys.getProperty("keyPassword",
+                    project.getProperties().getOrDefault("releaseKeyPassword", "password"))
         }
     }
 
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
-            resValue "string", "provider_authority", "de.danoeh.antennapod.debug.provider"
+            resValue "string", "provider_authority", "app.podmanager.debug.provider"
         }
         release {
-            resValue "string", "provider_authority", "de.danoeh.antennapod.provider"
+            resValue "string", "provider_authority", "app.podmanager.provider"
             minifyEnabled true
             shrinkResources true
             signingConfig signingConfigs.releaseConfig

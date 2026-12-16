@@ -3,7 +3,7 @@ android {
     enableKotlin false
 
     defaultConfig {
-        minSdk 23
+        minSdk 26
         targetSdk 36
 
         vectorDrawables.useSupportLibrary true
@@ -17,10 +17,10 @@ android {
     buildTypes {
         release {
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.cfg"
-            resValue "string", "app_name", "AntennaPod"
+            resValue "string", "app_name", "PodManager"
         }
         debug {
-            resValue "string", "app_name", "AntennaPod Debug"
+            resValue "string", "app_name", "PodManager Debug"
         }
     }
 
