@@ -43,6 +43,7 @@
     <string name="smartplay_category">Category: %1$s</string>
     <string name="smartplay_nothing">No matching unplayed episodes</string>
     <string name="subscription_info_new">%1$d new</string>
+    <string name="feeds_label">Feeds</string>
     <string name="settings_label">Settings</string>
     <string name="downloads_label">Downloads</string>
     <string name="downloads_label_short">Downloads</string>

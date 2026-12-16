@@ -961,6 +961,7 @@
     <string name="smartplay_category">Kategorie: %1$s</string>
     <string name="smartplay_nothing">Keine passenden ungespielten Episoden</string>
     <string name="subscription_info_new">%1$d neu</string>
+    <string name="feeds_label">Feeds</string>
     <string name="feed_new_episodes_action_snackbar">Kann nicht geändert werden, wenn automatisches Herunterladen aktiviert ist.</string>
     <string name="remove_restore_feed_label">Deabonnieren / wiederherstellen</string>
     <string name="restoring_podcast_progress">Podcast %1$d von %2$d wird wiederhergestellt…</string>

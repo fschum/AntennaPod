@@ -1,4 +1,4 @@
-package de.danoeh.antennapod.ui.screen.queue;
+package de.danoeh.antennapod.storage.database;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -19,7 +19,6 @@ import de.danoeh.antennapod.model.feed.FeedItem;
 import de.danoeh.antennapod.model.feed.FeedItemFilter;
 import de.danoeh.antennapod.model.feed.FeedMedia;
 import de.danoeh.antennapod.model.feed.SortOrder;
-import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 
 public class SmartPlay {

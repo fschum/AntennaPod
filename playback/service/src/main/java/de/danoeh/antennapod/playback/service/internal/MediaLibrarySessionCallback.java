@@ -36,6 +36,9 @@ import de.danoeh.antennapod.playback.base.RewindAfterPauseUtils;
 import de.danoeh.antennapod.ui.appstartintent.MediaButtonStarter;
 import de.danoeh.antennapod.playback.service.R;
 import de.danoeh.antennapod.storage.database.DBReader;
+import de.danoeh.antennapod.storage.database.DBWriter;
+import de.danoeh.antennapod.storage.database.SmartPlay;
+import de.danoeh.antennapod.model.feed.FeedPreferences;
 import de.danoeh.antennapod.storage.preferences.PlaybackPreferences;
 import de.danoeh.antennapod.storage.preferences.UserPreferences;
 import de.danoeh.antennapod.event.playback.SleepTimerUpdatedEvent;
@@ -44,8 +47,12 @@ import io.reactivex.rxjava3.core.Maybe;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLibrarySession.Callback {
     private static final String TAG = "M3SessionCallback";
@@ -56,9 +63,16 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
     private static final String MEDIA_ID_SUBSCRIPTIONS = "subscriptions";
     private static final String MEDIA_ID_CONTINUE_LISTENING = "continue_listening";
     private static final int CONTINUE_LISTENING_NUM_EPISODES = 8;
+    private static final String MEDIA_ID_WHAT_TO_PLAY = "what_to_play";
+    private static final String MEDIA_ID_SMARTPLAYS = "smartplays";
+    private static final String MEDIA_ID_FEEDS = "feeds";
+    private static final String MEDIA_ID_TAG_PREFIX = "tag:";
+    private static final String MEDIA_ID_SMARTPLAY_PREFIX = "smartplay:";
+    private static final int WHAT_TO_PLAY_NUM_EPISODES = 10;
     private static final ImmutableList<String> BROWSABLE_MEDIA_IDS = ImmutableList.of(
             MEDIA_ID_ROOT, MEDIA_ID_QUEUE, MEDIA_ID_DOWNLOADS, MEDIA_ID_EPISODES,
-            MEDIA_ID_SUBSCRIPTIONS, MEDIA_ID_CONTINUE_LISTENING);
+            MEDIA_ID_SUBSCRIPTIONS, MEDIA_ID_CONTINUE_LISTENING,
+            MEDIA_ID_WHAT_TO_PLAY, MEDIA_ID_SMARTPLAYS, MEDIA_ID_FEEDS);
 
     protected static final SessionCommand SESSION_COMMAND_REWIND
             = new SessionCommand("rewind", Bundle.EMPTY);
@@ -257,6 +271,9 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
             return Futures.immediateFuture(new MediaSession.MediaItemsWithStartPosition(
                     mediaItems, index, startPositionMs));
         }
+        if (mediaItems.get(index).mediaId.startsWith(MEDIA_ID_SMARTPLAY_PREFIX)) {
+            return playSmartPlay(mediaItems.get(index).mediaId, index, startPositionMs);
+        }
         String searchQuery = mediaItems.get(index).requestMetadata.searchQuery;
         if (searchQuery != null) {
             if ("".equals(searchQuery)) {
@@ -417,7 +434,8 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
     public ListenableFuture<LibraryResult<MediaItem>> onGetItem(
             @NonNull MediaLibraryService.MediaLibrarySession session,
             @NonNull MediaSession.ControllerInfo browser, @NonNull String mediaId) {
-        if (BROWSABLE_MEDIA_IDS.contains(mediaId) || mediaId.startsWith(MediaItemAdapter.MEDIA_ID_FEED_PREFIX)) {
+        if (BROWSABLE_MEDIA_IDS.contains(mediaId) || mediaId.startsWith(MediaItemAdapter.MEDIA_ID_FEED_PREFIX)
+                || mediaId.startsWith(MEDIA_ID_TAG_PREFIX)) {
             SettableFuture<LibraryResult<MediaItem>> future = SettableFuture.create();
             Single.fromCallable(() -> createBrowsableMediaItem(mediaId))
                     .subscribeOn(Schedulers.io())
@@ -437,14 +455,47 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
         final int pageSize = Math.min(100, pageSizeRequest); // Safety limit when calling application wants too much
         SettableFuture<LibraryResult<ImmutableList<MediaItem>>> future = SettableFuture.create();
 
+        if (parentId.startsWith(MEDIA_ID_TAG_PREFIX)) {
+            String tag = parentId.substring(MEDIA_ID_TAG_PREFIX.length());
+            Single.fromCallable(() -> {
+                ImmutableList.Builder<MediaItem> builder = new ImmutableList.Builder<>();
+                for (Feed feed : sortedSubscribedFeeds()) {
+                    if (feed.getPreferences().getTags().contains(tag)) {
+                        builder.add(MediaItemAdapter.fromFeed(context, feed));
+                    }
+                }
+                return builder.build();
+            })
+                    .subscribeOn(Schedulers.io())
+                    .subscribe(items -> future.set(LibraryResult.ofItemList(items, params)),
+                            future::setException);
+            return future;
+        }
         switch (parentId) {
             case MEDIA_ID_ROOT:
                 Single.fromCallable(() -> ImmutableList.of(
-                                createBrowsableMediaItem(MEDIA_ID_CONTINUE_LISTENING),
+                                createBrowsableMediaItem(MEDIA_ID_WHAT_TO_PLAY),
                                 createBrowsableMediaItem(MEDIA_ID_QUEUE),
-                                createBrowsableMediaItem(MEDIA_ID_DOWNLOADS),
-                                createBrowsableMediaItem(MEDIA_ID_EPISODES),
-                                createBrowsableMediaItem(MEDIA_ID_SUBSCRIPTIONS)))
+                                createBrowsableMediaItem(MEDIA_ID_SMARTPLAYS),
+                                createBrowsableMediaItem(MEDIA_ID_FEEDS)))
+                        .subscribeOn(Schedulers.io())
+                        .subscribe(items -> future.set(LibraryResult.ofItemList(items, params)),
+                                future::setException);
+                return future;
+            case MEDIA_ID_FEEDS:
+                Single.fromCallable(this::loadFeedsOverview)
+                        .subscribeOn(Schedulers.io())
+                        .subscribe(items -> future.set(LibraryResult.ofItemList(items, params)),
+                                future::setException);
+                return future;
+            case MEDIA_ID_WHAT_TO_PLAY:
+                Single.fromCallable(this::loadWhatToPlay)
+                        .subscribeOn(Schedulers.io())
+                        .subscribe(items -> future.set(LibraryResult.ofItemList(items, params)),
+                                future::setException);
+                return future;
+            case MEDIA_ID_SMARTPLAYS:
+                Single.fromCallable(this::loadSmartPlays)
                         .subscribeOn(Schedulers.io())
                         .subscribe(items -> future.set(LibraryResult.ofItemList(items, params)),
                                 future::setException);
@@ -556,8 +607,132 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
         return builder.build();
     }
 
+    private ListenableFuture<MediaSession.MediaItemsWithStartPosition> playSmartPlay(
+            String mediaId, int index, long startPositionMs) {
+        SettableFuture<MediaSession.MediaItemsWithStartPosition> future = SettableFuture.create();
+        Maybe.fromCallable(() -> {
+            int number = Integer.parseInt(mediaId.substring(MEDIA_ID_SMARTPLAY_PREFIX.length()));
+            List<SmartPlay> smartPlays = SmartPlay.loadAll(context);
+            if (number < 0 || number >= smartPlays.size()) {
+                return null;
+            }
+            SmartPlay smartPlay = smartPlays.get(number);
+            List<FeedItem> items = smartPlay.buildPlaylist();
+            if (items.isEmpty()) {
+                return null;
+            }
+            DBWriter.setQueue(items).get();
+            SmartPlay.setActiveName(context, smartPlay.name);
+            return items.get(0).getMedia();
+        })
+                .subscribeOn(Schedulers.io())
+                .subscribe(media -> {
+                    long startPosition = SkipUtils.skipIntroIfNecessary(context, media);
+                    startPosition = RewindAfterPauseUtils.calculatePositionWithRewind(
+                            (int) startPosition, media.getLastPlayedTimeStatistics());
+                    future.set(new MediaSession.MediaItemsWithStartPosition(
+                            Collections.singletonList(MediaItemAdapter.fromPlayable(context, media, false)),
+                            0, startPosition));
+                }, error -> {
+                    Log.e(TAG, "SmartPlay failed", error);
+                    future.set(new MediaSession.MediaItemsWithStartPosition(
+                            Collections.emptyList(), index, startPositionMs));
+                }, () -> future.set(new MediaSession.MediaItemsWithStartPosition(
+                        Collections.emptyList(), index, startPositionMs)));
+        return future;
+    }
+
+    @WorkerThread
+    private List<Feed> sortedSubscribedFeeds() {
+        List<Feed> feeds = new ArrayList<>();
+        for (Feed feed : DBReader.getFeedList()) {
+            if (feed.getState() == Feed.STATE_SUBSCRIBED) {
+                feeds.add(feed);
+            }
+        }
+        Collections.sort(feeds, (a, b) -> String.CASE_INSENSITIVE_ORDER.compare(
+                a.getTitle() == null ? "" : a.getTitle(), b.getTitle() == null ? "" : b.getTitle()));
+        return feeds;
+    }
+
+    @WorkerThread
+    private ImmutableList<MediaItem> loadFeedsOverview() {
+        TreeSet<String> tags = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (Feed feed : sortedSubscribedFeeds()) {
+            tags.addAll(feed.getPreferences().getTags());
+        }
+        tags.remove(FeedPreferences.TAG_ROOT);
+        ImmutableList.Builder<MediaItem> builder = new ImmutableList.Builder<>();
+        for (String tag : tags) {
+            builder.add(createBrowsableMediaItem(MEDIA_ID_TAG_PREFIX + tag));
+        }
+        builder.add(createBrowsableMediaItem(MEDIA_ID_SUBSCRIPTIONS));
+        builder.add(createBrowsableMediaItem(MEDIA_ID_DOWNLOADS));
+        builder.add(createBrowsableMediaItem(MEDIA_ID_EPISODES));
+        return builder.build();
+    }
+
+    @WorkerThread
+    private ImmutableList<MediaItem> loadWhatToPlay() {
+        Set<Long> shown = new HashSet<>();
+        ImmutableList.Builder<MediaItem> builder = new ImmutableList.Builder<>();
+        addGroup(builder, shown, context.getString(R.string.what_to_play_newest),
+                DBReader.getEpisodes(0, WHAT_TO_PLAY_NUM_EPISODES,
+                        new FeedItemFilter(FeedItemFilter.UNPLAYED), SortOrder.DATE_NEW_OLD));
+        List<FeedItem> recent = DBReader.getEpisodes(0, Integer.MAX_VALUE,
+                new FeedItemFilter(FeedItemFilter.PAUSED), SortOrder.DATE_NEW_OLD);
+        Collections.sort(recent, (a, b) -> Long.compare(
+                b.getMedia() != null ? b.getMedia().getLastPlayedTimeStatistics() : 0,
+                a.getMedia() != null ? a.getMedia().getLastPlayedTimeStatistics() : 0));
+        if (recent.size() > WHAT_TO_PLAY_NUM_EPISODES) {
+            recent = recent.subList(0, WHAT_TO_PLAY_NUM_EPISODES);
+        }
+        addGroup(builder, shown, context.getString(R.string.what_to_play_recent), recent);
+        addGroup(builder, shown, context.getString(R.string.favorite_episodes_label),
+                DBReader.getEpisodes(0, Integer.MAX_VALUE, new FeedItemFilter(
+                        FeedItemFilter.IS_FAVORITE, FeedItemFilter.INCLUDE_ALL_FEED_STATES), SortOrder.DATE_NEW_OLD));
+        return builder.build();
+    }
+
+    private void addGroup(ImmutableList.Builder<MediaItem> builder, Set<Long> shown,
+                          String title, List<FeedItem> items) {
+        List<FeedItem> unique = new ArrayList<>();
+        for (FeedItem item : items) {
+            if (shown.add(item.getId())) {
+                unique.add(item);
+            }
+        }
+        for (MediaItem mediaItem : MediaItemAdapter.fromItemList(context, unique)) {
+            Bundle extras = mediaItem.mediaMetadata.extras != null
+                    ? new Bundle(mediaItem.mediaMetadata.extras) : new Bundle();
+            extras.putString(MediaConstants.DESCRIPTION_EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, title);
+            builder.add(mediaItem.buildUpon()
+                    .setMediaMetadata(mediaItem.mediaMetadata.buildUpon().setExtras(extras).build())
+                    .build());
+        }
+    }
+
+    @WorkerThread
+    private ImmutableList<MediaItem> loadSmartPlays() {
+        String active = SmartPlay.getActiveName(context);
+        List<SmartPlay> smartPlays = SmartPlay.loadAll(context);
+        ImmutableList.Builder<MediaItem> builder = new ImmutableList.Builder<>();
+        for (int i = 0; i < smartPlays.size(); i++) {
+            SmartPlay smartPlay = smartPlays.get(i);
+            MediaItem item = MediaItemAdapter.from(context, MEDIA_ID_SMARTPLAY_PREFIX + i, smartPlay.name,
+                    R.drawable.ic_playlist_play_black, smartPlay.name.equals(active) ? "♥" : null);
+            builder.add(item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon()
+                    .setIsBrowsable(false).setIsPlayable(true).build()).build());
+        }
+        return builder.build();
+    }
+
     @WorkerThread
     private MediaItem createBrowsableMediaItem(String id) {
+        if (id.startsWith(MEDIA_ID_TAG_PREFIX)) {
+            return MediaItemAdapter.from(context, id, id.substring(MEDIA_ID_TAG_PREFIX.length()),
+                    R.drawable.ic_subscriptions_black, null);
+        }
         if (id.startsWith(MediaItemAdapter.MEDIA_ID_FEED_PREFIX)) {
             long feedId = Long.parseLong(id.split(":")[1]);
             Feed feed = DBReader.getFeed(feedId, false, 0, 0);
@@ -591,6 +766,15 @@ public class MediaLibrarySessionCallback implements MediaLibraryService.MediaLib
             case MEDIA_ID_CONTINUE_LISTENING:
                 return MediaItemAdapter.from(context, MEDIA_ID_CONTINUE_LISTENING,
                         context.getString(R.string.current_playing_episode), R.drawable.ic_play_48dp_black, null);
+            case MEDIA_ID_WHAT_TO_PLAY:
+                return MediaItemAdapter.from(context, MEDIA_ID_WHAT_TO_PLAY,
+                        context.getString(R.string.what_to_play_label), R.drawable.ic_play_48dp_black, null);
+            case MEDIA_ID_SMARTPLAYS:
+                return MediaItemAdapter.from(context, MEDIA_ID_SMARTPLAYS,
+                        context.getString(R.string.smartplay_label), R.drawable.ic_playlist_play_black, null);
+            case MEDIA_ID_FEEDS:
+                return MediaItemAdapter.from(context, MEDIA_ID_FEEDS,
+                        context.getString(R.string.feeds_label), R.drawable.ic_subscriptions_black, null);
             default:
                 throw new IllegalArgumentException("ID not known: " + id);
         }
