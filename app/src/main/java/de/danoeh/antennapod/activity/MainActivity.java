@@ -80,6 +80,7 @@ import de.danoeh.antennapod.ui.screen.playback.audio.AudioPlayerFragment;
 import de.danoeh.antennapod.ui.screen.preferences.PreferenceActivity;
 import de.danoeh.antennapod.ui.screen.queue.QueueFragment;
 import de.danoeh.antennapod.ui.screen.rating.RatingDialogManager;
+import de.danoeh.antennapod.update.UpdateCheck;
 import de.danoeh.antennapod.ui.screen.subscriptions.SubscriptionFragment;
 import de.danoeh.antennapod.ui.statistics.StatisticsFragment;
 import de.danoeh.antennapod.ui.common.BottomSheetBackPressedCallback;
@@ -128,6 +129,9 @@ public class MainActivity extends CastEnabledActivity implements NavigationToolb
         super.onCreate(savedInstanceState);
         setContentView(R.layout.main);
         checkFirstLaunch();
+        if (savedInstanceState == null) {
+            UpdateCheck.check(this);
+        }
 
         drawerLayout = findViewById(R.id.drawer_layout);
         navDrawer = findViewById(R.id.navDrawerFragment);

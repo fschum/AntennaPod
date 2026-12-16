@@ -54,6 +54,7 @@ androidx-car-app = { module = "androidx.car.app:app", version = "1.7.0" }
 google-material = { module = "com.google.android.material:material", version = "1.14.0" }
 google-play-services-wearable = { module = "com.google.android.gms:play-services-wearable", version = "19.0.0" }
 google-play-services-base = { module = "com.google.android.gms:play-services-base", version = "17.5.0" }
+google-play-app-update = { module = "com.google.android.play:app-update", version = "2.1.0" }
 google-play-services-cast-framework = { module = "com.google.android.gms:play-services-cast-framework", version = "21.2.0" }
 kotlin-bom = { module = "org.jetbrains.kotlin:kotlin-bom", version = "1.9.24" }
 kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version = "1.11.0" }

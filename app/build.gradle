@@ -125,6 +125,7 @@ dependencies {
     implementation libs.androidx.media3.session
     implementation libs.androidx.media3.ui
     playImplementation libs.google.play.services.wearable
+    playImplementation libs.google.play.app.update
 
     implementation libs.commons.lang3
     implementation libs.commons.io

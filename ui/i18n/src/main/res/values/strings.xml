@@ -44,6 +44,8 @@
     <string name="smartplay_nothing">No matching unplayed episodes</string>
     <string name="subscription_info_new">%1$d new</string>
     <string name="feeds_label">Feeds</string>
+    <string name="update_available">A new version is available</string>
+    <string name="update_install">Update</string>
     <string name="settings_label">Settings</string>
     <string name="downloads_label">Downloads</string>
     <string name="downloads_label_short">Downloads</string>
