@@ -1,26 +1,29 @@
-# AntennaPod-Fork „Kategorien“ – offene Arbeiten
+# PodManager (Fork von AntennaPod) – offene Arbeiten
 
-Stand: 2026-12-16 · Branch `kategorien` (Fork von AntennaPod/AntennaPod, GPL-3.0)
+Stand: 2026-12-16 · Branch `kategorien` · Play: **PodManager**, Paket `app.podmanager`, Version **1.0.1** im internen Test
 
 Ziel: Podcasts überall nach Kategorien (= AntennaPod-Tags) und Bedienung wie BeyondPod.
 
 ## Erledigt
-1. Abos nach Kategorie gruppiert (einklappbar), Drag & Drop zwischen Kategorien
-2. Inbox: Kategorie-Chips mit Zähler, gruppiert mit einklappbaren Köpfen
-3. „Neue Episoden einer Kategorie → Warteschlange“
+- Abos nach Kategorie gruppiert (einklappbar), Drag & Drop zwischen Kategorien
+- Inbox: Kategorie-Chips mit Zähler, gruppiert; „Neue Episoden einer Kategorie → Warteschlange“
 - Tag-Dialog mit Chips, Podcast-Seite zeigt Tags, Queue-Badge auf Abos, Bildgröße in Listen
-- **BeyondPod-Stil (2026-12-16, zusätzlich zu den AntennaPod-Ansichten):**
-  - „Was zu spielen“: Neueste Episoden, Zuletzt gespielt, Favoriten (einklappbar)
-  - SmartPlays in der Warteschlange: benannte Regeln (Neueste/Älteste/Zufällige × Anzahl × Podcast oder Kategorie) bauen die Spielliste
-  - Abo-Liste: „N neu · Datum der letzten Episode“
-  - Play spielt sofort (Stream oder Download, WLAN oder mobil), keine Rückfrage; gespielte Downloads werden gelöscht, gespielte Episoden ausgegraut
-  - Android Auto: Reiter Was zu spielen / Spielliste / SmartPlays / Feeds (Kategorien → Podcasts → Episoden); SmartPlay antippen startet die Liste
+- BeyondPod-Stil: „Was zu spielen“, SmartPlays (Regel-Spiellisten), Abo-Zeile „N neu · Datum“
+- Play spielt sofort ohne Rückfrage (Stream/Download, WLAN/mobil); gespielte Downloads werden gelöscht, gespielte Episoden ausgegraut
+- Android Auto: Reiter Was zu spielen / Spielliste / SmartPlays / Feeds (Kategorien → Podcasts → Episoden)
+- Eigener Name „PodManager“, Paket `app.podmanager`, eigenes Icon, minSdk 26
+- Update-Prüfung beim App-Start (Play In-App-Update-API, Hinweis „Neue Version verfügbar – Aktualisieren“)
+- Play: 1.0.0 von Hand hochgeladen, 1.0.1 per API im internen Test
 
 ## Offen
-- Auf dem Handy testen (S23+ / SM-S947B), v. a. Android Auto im echten Auto (im Emulator nur per Media-Browser-Test geprüft)
-- Abgleich mit BeyondPod: Feed-Ansicht „Meine Episoden“ ▾ mit Größe in MB, Playlist-Seitenpanel, SmartPlay „Feeds aktualisieren“
-- Bei Weitergabe: App/Logo umbenennen (Markenrecht AntennaPod), Quellcode öffentlich halten
-- **Keine PRs an upstream** (AGENTS.md verlangt triagiertes Issue)
+- Auf dem Handy testen (Play-Installation), Android Auto im echten Auto
+- Update-Hinweis mit 1.0.2 im Store prüfen
+- Store-Eintrag fertigstellen: Beschreibung, Screenshots, Datenschutzerklärung, Inhaltseinstufung, Datensicherheit
+- Name: PODMANAGER® ist ein Warenzeichen von Viatris, ähnliche App-Namen existieren → bei Problemen umbenennen
+- Abgleich mit BeyondPod: Feed-Ansicht „Meine Episoden“ ▾ mit MB, Playlist-Seitenpanel
+- Quellcode muss öffentlich bleiben (GPL-3.0); **keine PRs an upstream** AntennaPod
 
-## Build
-`local.properties` (sdk.dir) + `JAVA_HOME` = Android-Studio-jbr, `gradlew :app:assemblePlayDebug` (App-ID `de.danoeh.antennapod.debug`, läuft neben der Original-App).
+## Build & Release
+- `JAVA_HOME` = Android-Studio-jbr; Debug: `gradlew :app:assemblePlayDebug` (`app.podmanager.debug`)
+- Release: versionCode/versionName in `app/build.gradle` erhöhen (versionCode ≥ 3130000 lassen), `gradlew :app:bundlePlayRelease`
+- Upload-Schlüssel außerhalb des Repos (Gradle-Property `podmanager.keystore`)
